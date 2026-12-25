@@ -1,20 +1,26 @@
 # Releasing
 
-The website goes live with one command. The apps need your own developer accounts and signing keys, which are never part of this repository.
+The website updates itself whenever a change lands on `main`. The apps need your own developer accounts and signing keys, which are never part of this repository.
 
 ## Before every release
 
-1. Run the checks: `node tools/test.mjs` and `node tools/store-check.mjs`.
+1. Run the checks before anything lands on `main`: `node tools/test.mjs` and `node tools/store-check.mjs`.
 2. Raise the version. Android: `versionCode` and `versionName` in `android/app/build.gradle`. iOS: `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `ios/project.yml`, then run `xcodegen` in `ios/`. The stores refuse a build number they have seen before.
 3. If anything about data has changed, update `web/privacy.html` and its date first.
 
 ## Website (Vercel)
 
+Vercel follows this repository. A change on `main` goes live by itself, and every other branch gets a preview address of its own, so you can try a change before it goes live.
+
+`vercel.json` tells Vercel to serve the `web/` folder as it is. There is nothing to build.
+
+You can also publish straight from your computer, without GitHub:
+
 ```bash
 vercel deploy --prod
 ```
 
-`vercel.json` tells Vercel to serve the `web/` folder as it is. There is nothing to build.
+Try `vercel deploy --dry` first: it lists the files that would be sent. The Vercel command line does not read `.gitignore`, so `.vercelignore` repeats the same rules.
 
 ## Android (Google Play)
 
