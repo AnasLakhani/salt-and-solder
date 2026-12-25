@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Store picture</title>
+<!-- One store picture: a caption and a real screenshot hung on ropes, like the title sign in the game. The numbers come from tools/make-store.mjs. -->
+<link rel="stylesheet" href="../web/css/fonts.css"><link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body { position: relative; background: linear-gradient(var(--from), var(--to)); color: var(--text); -webkit-font-smoothing: antialiased; }
+  .sea { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .16; }
+  .rope { position: absolute; top: -20px; width: calc(var(--u) * 15); height: calc(var(--top) + var(--u) * 4); background: repeating-linear-gradient(-52deg, #e3b27a 0 calc(var(--u) * 9), #94603e calc(var(--u) * 9) calc(var(--u) * 12.5)); border-radius: 99px; box-shadow: calc(var(--u) * 3) calc(var(--u) * 5) 0 rgba(12, 42, 54, .16); }
+  .head { position: absolute; left: var(--gap); right: var(--gap); top: 0; height: calc(var(--top) - var(--u) * 14); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: calc(var(--u) * 14); }
+  h1 { font: 400 calc(var(--u) * var(--size))/1.06 "Alfa Slab One"; letter-spacing: -.005em; text-wrap: balance; color: var(--title); text-shadow: 0 .02em 0 var(--drop), 0 .04em 0 var(--drop), .02em .055em 0 var(--drop), .03em .065em 0 var(--drop); }
+  p { font: 700 calc(var(--u) * var(--size) * .43)/1.25 Figtree; }
+  .board { position: absolute; left: calc(var(--x) - var(--u) * 13); top: calc(var(--top) - var(--u) * 13); width: calc(var(--iw) + var(--u) * 26); height: calc(var(--ih) + var(--u) * 200); background: #fffdf7; border-radius: calc(var(--u) * 52); box-shadow: 0 0 0 calc(var(--u) * 4) #efcf9f, 0 0 0 calc(var(--u) * 8) #b98552, 0 0 0 calc(var(--u) * 11) #e3b27a, 0 0 calc(var(--u) * 50) calc(var(--u) * 12) rgba(12, 42, 54, .3); }
+  img { position: absolute; left: var(--x); top: var(--top); width: var(--iw); height: var(--ih); border-radius: calc(var(--u) * 40) calc(var(--u) * 40) 0 0; }
+</style>
+<svg class="sea"><defs><pattern id="w" width="96" height="52" patternUnits="userSpaceOnUse"><path d="M0 26Q24 -2 48 26T96 26M-48 52Q-24 24 0 52T48 52M48 52Q72 24 96 52" fill="none" stroke="#fff" stroke-width="5"/></pattern></defs><rect width="100%" height="100%" fill="url(#w)"/></svg>
+<i class="rope" style="left: 9%"></i><i class="rope" style="right: 9%"></i>
+<div class="head"><h1></h1><p></p></div><div class="board"></div><img alt="">
+<script>
+  const o = JSON.parse(decodeURIComponent(location.search.slice(1))), css = document.body.style, tones = {
+    sea: ['#0f6f7f', '#3fa9a8', '#fffdf7', '#fffdf7', '#0a4553'], red: ['#c23a27', '#ec6a50', '#fffdf7', '#fffdf7', '#8d2415'], sun: ['#f5b037', '#ffd46b', '#16323d', '#16323d', '#f7cd77'],
+    navy: ['#16233f', '#34507f', '#fffdf7', '#ffe9ad', '#0b1428'], mint: ['#2c8a72', '#63b899', '#fffdf7', '#fffdf7', '#155243'], dusk: ['#2c2a55', '#6a5385', '#fffdf7', '#ffe9ad', '#191737'] }, t = tones[o.tone];
+  for (const [k, v] of Object.entries({ '--u': o.u + 'px', '--top': o.top + 'px', '--x': o.x + 'px', '--iw': o.iw + 'px', '--ih': o.ih + 'px', '--size': o.size, '--gap': o.gap + 'px', '--from': t[0], '--to': t[1], '--text': t[2], '--title': t[3], '--drop': t[4] })) css.setProperty(k, v);
+  document.querySelector('h1').textContent = o.title; document.querySelector('p').textContent = o.sub; document.querySelector('img').src = o.img; if (o.pattern) document.querySelector('#w').setAttribute('patternTransform', `scale(${o.u * 1.1})`);
+</script>
+</html>

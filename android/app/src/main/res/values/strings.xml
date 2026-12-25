@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Salt &amp; Solder</string>
+    <string name="no_web_view">Salt &amp; Solder needs Android System WebView. Turn it on or update it in the Play Store, then open the game again.</string>
+</resources>

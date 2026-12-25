@@ -1,0 +1,8 @@
+* text=auto
+*.bat text eol=crlf
+android/gradlew text eol=lf
+*.jar binary
+*.png binary
+*.jpg binary
+*.woff2 binary
+web/vendor/** linguist-vendored

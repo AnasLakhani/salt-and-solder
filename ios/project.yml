@@ -1,0 +1,48 @@
+# Makes SaltAndSolder.xcodeproj. Run `xcodegen` in this folder after changing it. The project itself is committed too,
+# so you only need xcodegen (https://github.com/yonaskolb/XcodeGen) when you change something here.
+name: SaltAndSolder
+options:
+  bundleIdPrefix: io.github.anaslakhani
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: 1.0.0
+    CURRENT_PROJECT_VERSION: 1
+    SWIFT_VERSION: "5.0"
+targets:
+  SaltAndSolder:
+    type: application
+    platform: iOS
+    sources:
+      - SaltAndSolder
+      - path: ../web # the game itself: the same files the website serves
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.anaslakhani.saltandsolder
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: false
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
+    info:
+      path: SaltAndSolder/Info.plist
+      properties:
+        CFBundleDisplayName: Salt & Solder
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.casual-games
+        ITSAppUsesNonExemptEncryption: false
+        UIApplicationSupportsIndirectInputEvents: true
+        UILaunchScreen:
+          UIColorName: Launch
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+schemes:
+  SaltAndSolder:
+    build:
+      targets:
+        SaltAndSolder: all

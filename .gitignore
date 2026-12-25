@@ -1,0 +1,35 @@
+# working files: test pictures, reports, scratch pages
+dev/
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.iml
+*.apk
+*.aab
+
+# signing keys never go in the repository
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision
+keystore.properties
+
+# iOS
+ios/build/
+ios/DerivedData/
+xcuserdata/
+*.xcuserstate
+*.ipa
+
+# Vercel
+.vercel/
+
+# everything else
+.DS_Store
+node_modules/
+.env*

@@ -1,0 +1,26 @@
+Every tide leaves something on the pier. Radios full of sand. Lamps gone cold. Once, a whole robot. Pim the puffin can mend them all.
+
+Salt & Solder is a cosy shop game about fixing things. Haul salvage from the dock, mend it at the bench, set it out on the shelf and ring it up at the till. Spend the coins on new benches, new decks and a crew of your own. Then save up for the biggest job in the harbour: relighting the lighthouse Pim's gran used to keep.
+
+HOW IT PLAYS
+• Drag anywhere to walk. Stand close to a bench, a shelf or a till, and Pim gets to work.
+• Mend radios, storm lamps, box cameras, record players, tellies and robots.
+• Keep the shelves full. Some customers want one thing, others want two or three.
+• Don't dawdle. A customer who has waited long enough will call out "Please hurry!"
+• Meet the ferry. When it docks, everybody on board wants to shop at once.
+• Read the letters your customers send, and find out what happened to the light.
+
+RUN THE SHOP YOUR WAY
+• Hire a crew of six to haul, stock and serve. They work five-minute shifts, so call them back when they go home.
+• Open three decks: the Boathouse, the Boardwalk and Lantern End.
+• Pick from eleven upgrades for Pim, the shop and the crew.
+• Come back later to find what your crew earned while you were away.
+
+GOOD MANNERS
+• No ads, and nothing to buy.
+• No account, and no data collected.
+• Works without an internet connection.
+• Plays upright or sideways, on phones and tablets.
+• Separate sliders for music and sounds, and a lighter picture setting for older phones.
+
+Salt & Solder is open source. The code is on GitHub for anybody to read, learn from and build on.

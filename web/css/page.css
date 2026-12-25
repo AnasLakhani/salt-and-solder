@@ -1,0 +1,17 @@
+/* Privacy and terms: a painted notice board, easy to read on any screen. Colours and fonts match the game. */
+:root { color-scheme: light; --white: #fffdf7; --ink: #16323d; --soft: #48616c; --sand: #efe5d0; --red: #dc4430; --sea: #17808c; --sea-deep: #0d5566; }
+*, *::before, *::after { box-sizing: border-box; }
+html { background: #4fb5b0; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); color: var(--ink); font: 500 17px/1.6 Figtree, "Avenir Next", "Segoe UI", Roboto, system-ui, sans-serif; }
+.top, main { max-width: 720px; margin-inline: auto; }
+.top { margin-bottom: 18px; }
+main { padding: clamp(24px, 5vw, 48px); border-radius: 24px; background: var(--white); box-shadow: 0 2px 0 #efcf9f, 0 4px 0 #b98552, 0 6px 0 #e3b27a, 0 10px 0 rgba(12, 42, 54, .2); }
+.back { display: inline-flex; align-items: center; min-height: 48px; padding: 8px 20px; border-radius: 14px; background: var(--red); color: var(--white); font-weight: 800; text-decoration: none; box-shadow: 0 2px 0 #efcf9f, 0 4px 0 #b98552; }
+.back:hover { background: #c93a28; }
+h1, h2 { font-family: "Alfa Slab One", Rockwell, "Roboto Slab", Georgia, serif; font-weight: 400; line-height: 1.2; text-wrap: balance; }
+h1 { margin: 0; font-size: clamp(30px, 6vw, 42px); } h2 { margin: 36px 0 8px; font-size: 21px; }
+p, ul { margin: 0 0 14px; } li { margin-bottom: 6px; } ul { padding-left: 22px; }
+.date { margin-top: 6px; color: var(--soft); }
+.short { margin: 22px 0 0; padding: 16px 20px; border-radius: 16px; background: var(--sand); font-weight: 700; }
+a { color: var(--sea-deep); font-weight: 700; text-underline-offset: 3px; } :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 8px; }
+.also { margin: 36px 0 0; padding-top: 18px; border-top: 2px solid var(--sand); }

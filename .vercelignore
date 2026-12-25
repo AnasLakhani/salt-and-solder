@@ -1,0 +1,23 @@
+# The Vercel command line does not read .gitignore, so the same rules are repeated here.
+dev
+.git
+.DS_Store
+.env*
+node_modules
+android/.gradle
+android/build
+android/app/build
+android/local.properties
+android/.idea
+ios/build
+ios/DerivedData
+xcuserdata
+*.apk
+*.aab
+*.ipa
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision
+keystore.properties

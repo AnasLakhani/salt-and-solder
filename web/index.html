@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Salt &amp; Solder</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="description" content="Mend what the tide brings in, run a seaside shop and relight the lighthouse. A free game with no ads.">
+<meta name="theme-color" content="#17808c">
+<meta name="color-scheme" content="light">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Salt &amp; Solder">
+<meta property="og:description" content="Mend what the tide brings in, run a seaside shop and relight the lighthouse. A free game with no ads.">
+<meta property="og:url" content="https://salt-and-solder.vercel.app/">
+<meta property="og:image" content="https://salt-and-solder.vercel.app/thumb.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A puffin carrying mended radios across a wooden pier, in front of a red boathouse with the sign Salt &amp; Solder, gadgets mended and sold">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="game" aria-label="The harbour. Walk Pim around the pier to haul, mend and sell."></canvas>
+
+<div id="ui">
+  <section id="title" class="title" aria-label="Title screen">
+    <div class="sign">
+      <i class="rope rope-l"></i><i class="rope rope-r"></i>
+      <h1 class="logo">
+        <svg viewBox="0 0 480 274" role="img" aria-label="Salt &amp; Solder">
+          <!-- nameplate: three plies of wood, then painted planks -->
+          <defs>
+            <path id="plate" d="M20 58Q240 4 460 58C467 122 463 182 440 220Q240 262 40 220C17 182 13 122 20 58Z" stroke-width="24" stroke-linejoin="round"/>
+            <path id="amp" d="M416 137C396 124 352 92 336 76C322 62 328 42 349 42C369 42 377 60 366 73C353 88 318 92 317 113C316 134 346 140 366 124C378 114 386 101 389 88"/>
+          </defs>
+          <use href="#plate" y="20" fill="#0c2a36" stroke="#0c2a36" opacity=".2"/><use href="#plate" y="13" fill="#e3b27a" stroke="#e3b27a"/><use href="#plate" y="9" fill="#b98552" stroke="#b98552"/><use href="#plate" y="5" fill="#efcf9f" stroke="#efcf9f"/>
+          <use href="#plate" fill="#0d5566" stroke="#0d5566"/>
+          <path d="M14 98Q240 70 466 98M20 168Q240 146 460 168" fill="none" stroke="#0a4553" stroke-width="3.5"/>
+          <path d="M21 60Q240 7 459 60C465 122 461 180 438 217Q240 258 42 217C19 180 15 122 21 60Z" fill="none" stroke="#4fb5b0" stroke-width="4"/>
+          <g fill="#c3ccd1"><circle cx="42" cy="73" r="6"/><circle cx="438" cy="73" r="6"/></g>
+          <g stroke="#5b6872" stroke-width="2.6" stroke-linecap="round"><path d="M38.5 75.5l7-5M434.5 70.5l7 5"/></g>
+          <!-- lettering: red drop shade, then warm white -->
+          <g class="logo-type" text-rendering="geometricPrecision">
+            <g fill="#dc4430"><text x="182" y="128" text-anchor="middle">Salt</text><text x="243" y="219" text-anchor="middle" font-size="106">Solder</text></g>
+            <g fill="#fffdf7"><text x="178" y="124" text-anchor="middle">Salt</text><text x="239" y="215" text-anchor="middle" font-size="106">Solder</text></g>
+          </g>
+          <!-- the ampersand is a curl of solder wire, still hot at one end -->
+          <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <use href="#amp" y="4" stroke="#0a3b48" stroke-width="16"/><use href="#amp" stroke="#8b98a3" stroke-width="16"/><use href="#amp" y="-2" x="-1.5" stroke="#d9e1e4" stroke-width="9"/>
+          </g>
+          <g class="logo-spark"><path d="M390 56Q393 77 414 80Q393 83 390 104Q387 83 366 80Q387 77 390 56Z" fill="#f58a70" stroke="#f58a70" stroke-width="4" stroke-linejoin="round"/><path d="M390 68Q391.5 78.5 402 80Q391.5 81.5 390 92Q388.5 81.5 378 80Q388.5 78.5 390 68Z" fill="#fffdf7"/></g>
+        </svg>
+      </h1>
+      <p class="tag"><span>Mend what the tide brings in.</span> <span>Relight the lighthouse.</span></p>
+    </div>
+
+    <div class="counter board">
+      <button id="play" class="btn btn-red btn-big" type="button" disabled>Loading</button>
+      <p class="hint"><span class="hint-touch">Drag anywhere to walk. Stand close to help.</span><span class="hint-keys">Walk with the arrow keys or WASD, or drag the mouse.</span></p>
+      <div class="feet">
+      <div class="again" hidden>
+        <button class="quiet" type="button" data-act="ask">Start over</button>
+        <div class="sure" hidden><p>Lose this shop and begin again?</p><button class="btn btn-small" type="button" data-act="keep">Keep it</button><button class="btn btn-small btn-ink" type="button" data-act="wipe">Start over</button></div>
+      </div>
+      <p class="small"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="fail" class="fail" role="alert" hidden>
+    <div class="board card">
+      <h2>The harbour will not open</h2>
+      <p id="fail-text">Salt &amp; Solder is drawn in 3D, and this browser has 3D graphics switched off or missing.</p>
+      <button id="fail-again" class="btn btn-red" type="button">Try again</button>
+    </div>
+  </section>
+</div>
+
+<script>
+/* Plain words instead of a blank page when 3D cannot run. main.js may call SS.fail(error) too. */
+window.SS = window.SS || {};
+SS.fail = function (why) {
+  if (SS.failed) return; SS.failed = true;
+  var $ = function (id) { return document.getElementById(id); }, msg = {
+    three: 'The 3D library did not load. Check your connection, then try again.',
+    old: window.SSApp ? 'This phone\'s Android System WebView is too old for the game. Update it in the Play Store, then open Salt & Solder again.' : 'This browser is too old for the game. Update it, or try another one.',
+    webgl: 'Salt & Solder is drawn in 3D, and this browser has 3D graphics switched off or missing. Another browser, or an updated one, should do it.',
+    other: 'Something came loose while setting up the pier. Trying again usually fixes it, and your saved shop is safe.'
+  };
+  $('fail-text').textContent = msg[why] || (/webgl/i.test(String(why && why.message || why)) ? msg.webgl : msg.other);
+  $('title').hidden = true; $('fail').hidden = false;
+  $('fail-again').onclick = function () { location.reload(); };
+};
+if (!Element.prototype.replaceChildren || !window.CSS || !CSS.supports('inset', '0')) SS.fail('old'); // Chrome 87, Safari 14.1 and Firefox 78 are the oldest that will do
+</script>
+<script src="vendor/three.min.js"></script>
+<script>
+(function () {
+  if (!window.THREE) return SS.fail('three');
+  try { var c = document.createElement('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl'); if (!gl) return SS.fail('webgl'); var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { SS.fail('webgl'); }
+})();
+</script>
+<script src="js/data.js"></script>
+<script src="js/kit.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/models.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/world.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/input.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/save.js"></script>
+<script src="js/view.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

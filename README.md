@@ -1,0 +1,73 @@
+# Salt & Solder
+
+[![Pim the puffin's repair shop on the pier](store/google-play/feature-graphic.jpg)](https://salt-and-solder.vercel.app)
+
+A cosy shop game about fixing things. Pim the puffin hauls broken gadgets out of the tide, mends them, sells them and saves up to relight the old lighthouse.
+
+**[Play it in your browser](https://salt-and-solder.vercel.app)**
+
+It runs on phones, tablets and computers. There are no ads, no accounts and nothing to buy, and it collects no data.
+
+| | | | |
+| --- | --- | --- | --- |
+| ![Mend what the tide brings in](store/google-play/phone/1-shop.jpg) | ![Keep the shelves full](store/google-play/phone/2-shelves.jpg) | ![Hire a crew](store/google-play/phone/4-crew.jpg) | ![Relight the lighthouse](store/google-play/phone/8-light.jpg) |
+
+## How to play
+
+Drag anywhere to walk, or use the arrow keys or WASD. Stand close to something and Pim gets to work.
+
+1. Gather salvage from the tide dock.
+2. Drop it at a bench and wait for it to be mended.
+3. Carry the finished goods to their shelf.
+4. Stand behind the till to serve.
+
+Customers want one, two or three things at a time, and will ask you to please hurry. Spend the coins on benches, decks, upgrades and a crew. The crew works five-minute shifts.
+
+## Run it yourself
+
+There is nothing to install or build. Any web server will do:
+
+```bash
+python3 -m http.server 8000 --directory web
+```
+
+Then open <http://localhost:8000>.
+
+## The apps
+
+The Android and iOS apps carry the same files inside and work without an internet connection.
+
+**Android** needs JDK 17 and the Android SDK. With a phone connected by USB:
+
+```bash
+cd android && ./gradlew installDebug
+```
+
+**iPhone and iPad** need a Mac with Xcode. Open `ios/SaltAndSolder.xcodeproj`, choose a simulator or your own device, and press Run.
+
+[Releasing](docs/RELEASING.md) explains signing and the stores. The listing texts, screenshots and form answers are in [store](store).
+
+## What is where
+
+| Folder | What it holds |
+| --- | --- |
+| [web](web) | The game itself, with the privacy policy and terms |
+| [android](android) | The Android app, in Java, with no libraries |
+| [ios](ios) | The iPhone and iPad app, in Swift, with no packages |
+| [store](store) | Listings for Google Play and the App Store |
+| [tools](tools) | Tests, and the scripts that draw the icons and store pictures |
+| [docs](docs) | [How it works](docs/HOW-IT-WORKS.md) and [Releasing](docs/RELEASING.md) |
+
+## Tests
+
+```bash
+node tools/test.mjs
+```
+
+This needs Node 22 and Chrome. It plays the whole game with a robot player, then tries the real page with touch, mouse and keys.
+
+## Licence
+
+The code and art are under the [MIT License](LICENSE). Three.js and the two fonts keep [their own licences](THIRD_PARTY.md). If you release your own version, please give it its own name and icon.
+
+[Privacy policy](https://salt-and-solder.vercel.app/privacy) · [Terms of use](https://salt-and-solder.vercel.app/terms)

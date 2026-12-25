@@ -1,0 +1,7 @@
+Salt & Solder is a complete game that runs entirely on the device. There is no sign-in, no purchase and no server, so no demo account is needed. It works in airplane mode.
+
+The game is drawn with WebGL and shown in a WKWebView. Every file it uses is inside the app. No code or content is downloaded, and nothing from a website is shown. The Privacy and Terms pages are inside the app too. Their links to GitHub open in Safari.
+
+To see the main features quickly: tap Play, drag to walk, and stand on the marked pad to build the first shelf. Then carry salvage from the dock on the left to the bench, take the mended radios to the shelf, and stand behind the till to serve.
+
+The code, the 3D models, the music and the sounds were made for this game. The only third-party parts are the Three.js library (MIT licence) and two fonts (SIL Open Font License).
