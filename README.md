@@ -66,7 +66,14 @@ node tools/test.mjs
 
 This needs Node 22 and Chrome. It plays the whole game with a robot player, then tries the real page with touch, mouse and keys.
 
-GitHub runs the same tests on every pull request. A change can only reach `main`, and with it the live site, once they all pass.
+Each app has a test of its own, which plays the finished app on a simulated phone. [How it works](docs/HOW-IT-WORKS.md#the-apps-on-simulated-phones) explains what they need.
+
+```bash
+node tools/android-check.mjs
+node tools/iphone-check.mjs
+```
+
+GitHub runs all of these on every pull request. A change can only reach `main`, and with it the live site, once they all pass.
 
 ## Licence
 

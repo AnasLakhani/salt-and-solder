@@ -84,8 +84,33 @@ That runs every check, about two minutes in all. `node tools/test.mjs rules` run
 node tools/shot.mjs web/index.html picture.png --mobile --w=390 --h=844
 ```
 
+### The apps, on simulated phones
+
+The tests above already play the whole game. These two play the finished apps, and look at what only the apps do: hand the page its files, fill the screen, turn with the phone, keep the shop safe outside the page, answer the back button and open links in the browser. Each starts a phone of its own and throws it away afterwards, so your own simulators and phones are left alone.
+
+```bash
+cd android && ./gradlew assembleRelease && cd .. && node tools/android-check.mjs
+```
+
+That plays the store version of the Android app. It needs JDK 17 and the Android SDK, with a phone to play on: `sdkmanager emulator "system-images;android-36;google_apis;arm64-v8a"` on an Apple Silicon Mac, or `x86_64` at the end on any other computer. `--android=31` plays on another version of Android, if you have it. A phone without a graphics card paints about three pictures a second, so the game paints only while the test takes its picture.
+
+```bash
+node tools/iphone-check.mjs
+```
+
+That builds the iPhone app and plays it with a finger. It needs a Mac with Xcode. `--device="iPad (A16)"` plays on another device. The story it follows is in `ios/SaltAndSolderUITests/PlayTest.swift`, and Product > Test in Xcode runs it too.
+
 ### On GitHub
 
-`.github/workflows/tests.yml` runs the same checks on every pull request, shared between several computers, and `node tools/store-check.mjs` as well. Those computers have no graphics card, so there the page runs in full but paints nothing (`--nodraw`), except in the one test that checks the harbour is really drawn. The last job, **All tests**, passes only when every part has passed. A rule on `main` refuses any change without it, because `main` goes live by itself. The rule is under Settings, Rules, Rulesets.
+`.github/workflows/tests.yml` runs all of this on every pull request, shared between several computers:
 
-When a part fails, open it from the pull request. The end of its log shows the whole story of each failed check.
+* **Rules and store listing**, which is `node tools/test.mjs rules` and `node tools/store-check.mjs`.
+* **Game**, in four parts. These computers have no graphics card, so the page runs in full but paints nothing (`--nodraw`), except in the one test that checks the harbour is really drawn.
+* **Android app**: builds what Google Play gets, then plays it on a phone with Android 12 and on one with Android 17.
+* **iPhone app**: builds the app for real iPhones, then plays it on a simulated one.
+
+The last job, **All tests**, passes only when every part has passed. A rule on `main` refuses any change without it, because `main` goes live by itself. The rule is under Settings, Rules, Rulesets.
+
+When a part fails, open it from the pull request. The end of its log shows the whole story of each failed check. The two app tests also keep the last screen and everything the phone had to say, at the bottom of the run's own page, under Artifacts.
+
+**When no Mac comes.** GitHub has too few Macs, and gives up on a job after 15 minutes without one. The iPhone test then asks once more, for another kind of Mac. When that one stays away too, All tests fails although nothing is broken: the iPhone job says "The job was not acquired by Runner". Open the run and choose Re-run jobs, Re-run failed jobs.
