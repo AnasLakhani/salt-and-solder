@@ -802,7 +802,7 @@
       } else if (F.phase === 'arriving') {
         F.t = Math.min(1, F.t + dt / V.move); F.eta = (1 - F.t) * V.move;
         if (F.t < 1) return;
-        F.t = 0; return; F.phase = 'docked'; F.eta = 0; F.left = V.stay; timers.toLand = F.total; timers.land = .5; timers.over = 0;
+        F.phase = 'docked'; F.eta = 0; F.left = V.stay; timers.toLand = F.total; timers.land = .5; timers.over = 0;
         emit('ferry', { phase: 'docked', total: F.total });
       } else if (F.phase === 'docked') {
         F.left = Math.max(0, F.left - dt);
