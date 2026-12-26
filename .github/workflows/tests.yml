@@ -1,0 +1,64 @@
+# Plays the whole game on GitHub's computers for every pull request.
+# main goes live by itself, so a rule on main lets a change in only once "All tests" has passed.
+name: Tests
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer version of the same pull request replaces the run that is still going.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rules:
+    name: Rules and store listing
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node tools/test.mjs rules --jobs=3
+      - run: node tools/store-check.mjs
+
+  game:
+    name: Game, part ${{ matrix.part }} of 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # These computers have no graphics card, so the page runs in full but paints nothing. One test does paint, to see the harbour.
+      - run: node tools/test.mjs page --nodraw --part=${{ matrix.part }}/4 --jobs=2
+
+  # The rule on main waits for this one. GitHub counts a skipped job as passed, so it always runs and checks the others itself.
+  all:
+    name: All tests
+    needs: [rules, game]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part must have passed
+        env:
+          RULES: ${{ needs.rules.result }}
+          GAME: ${{ needs.game.result }}
+        run: |
+          echo "Rules and store listing: $RULES"
+          echo "Game: $GAME"
+          [ "$RULES $GAME" = "success success" ]

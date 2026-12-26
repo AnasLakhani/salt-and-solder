@@ -76,10 +76,16 @@ That runs every check, about two minutes in all. `node tools/test.mjs rules` run
 
 * the rules: basket sizes, shifts, prices, and a whole game played from start to finish by a robot player
 * the real page in Chrome: touch, mouse and keys, saving, turning the phone, tiny screens, menus in the middle of the screen, starting over, the ferry, the ending
-* memory and frame time in a busy shop
+* memory, and how long the shop's rules take per frame when it is busy
 
 `tools/shot.mjs` is the driver. It starts its own Chrome with an empty profile, so it never touches yours.
 
 ```bash
 node tools/shot.mjs web/index.html picture.png --mobile --w=390 --h=844
 ```
+
+### On GitHub
+
+`.github/workflows/tests.yml` runs the same checks on every pull request, shared between several computers, and `node tools/store-check.mjs` as well. Those computers have no graphics card, so there the page runs in full but paints nothing (`--nodraw`), except in the one test that checks the harbour is really drawn. The last job, **All tests**, passes only when every part has passed. A rule on `main` refuses any change without it, because `main` goes live by itself. The rule is under Settings, Rules, Rulesets.
+
+When a part fails, open it from the pull request. The end of its log shows the whole story of each failed check.
