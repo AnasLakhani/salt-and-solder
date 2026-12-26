@@ -1,8 +1,8 @@
 // Sound inside the real game. PART=levels|volumes|pause picks an independent part, so the three can run side by side.
 import fs from 'node:fs';
-export default async ({ evaluate, wait, mouse, log }) => {
+export default async ({ evaluate, reload, wait, mouse, log }) => {
   const part = process.env.PART || 'all', on = p => part === 'all' || part === p, save = JSON.parse(fs.readFileSync(`tools/saves/${process.env.STAGE || 'b'}.json`, 'utf8')); save.at = Date.now();
-  await evaluate(`SS.save.write = () => {}; localStorage.setItem('salt-and-solder.save', ${JSON.stringify(JSON.stringify(save))}); location.reload()`); await wait(2600);
+  await reload(`SS.save.write = () => {}; localStorage.setItem('salt-and-solder.save', ${JSON.stringify(JSON.stringify(save))})`); await wait(500);
   let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; log(v ? 'PASS' : 'FAIL', n, x); };
   ok('silent before the first tap', await evaluate(`SS.game.audio.stats().state`) === 'locked');
   await evaluate(`(() => { const a = SS.game.audio, o = a.sfx; window.heard = {}; a.sfx = (n, p) => { heard[n] = (heard[n] || 0) + 1; return o(n, p); }; })()`); await evaluate(fs.readFileSync('tools/pilot.js', 'utf8'));

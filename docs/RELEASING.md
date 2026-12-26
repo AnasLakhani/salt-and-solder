@@ -4,7 +4,7 @@ The website updates itself whenever a change lands on `main`. The apps need your
 
 ## Before every release
 
-1. Run the checks before anything lands on `main`: `node tools/test.mjs` and `node tools/store-check.mjs`.
+1. Put the change in a pull request. GitHub runs every check, and only lets it into `main` when they pass. To run them on your own computer first: `node tools/test.mjs` and `node tools/store-check.mjs`.
 2. Raise the version. Android: `versionCode` and `versionName` in `android/app/build.gradle`. iOS: `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `ios/project.yml`, then run `xcodegen` in `ios/`. The stores refuse a build number they have seen before.
 3. If anything about data has changed, update `web/privacy.html` and its date first.
 

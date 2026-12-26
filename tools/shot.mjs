@@ -2,7 +2,8 @@
 //   node tools/shot.mjs <page.html|url> <out.png> [--w=1280 --h=800 --dpr=1 --wait=2500 --mobile --throttle=4 --eval="js" --script=flow.mjs]
 // --eval runs after --wait and prints its (awaited) JSON result; the screenshot is taken afterwards.
 // A local page is served over http from the folder you run this in, the way a website serves it. Any request to another host is listed as OUTSIDE.
-// --script: a module whose default export is async ({evaluate, shot, wait, key, mouse, touch, log}) => {}
+// --script: a module whose default export is async ({evaluate, until, reload, shot, wait, key, mouse, touch, log}) => {}
+// --nodraw: everything runs as usual, only nothing is painted. For computers without a graphics card, which manage one or two pictures a second.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 const args = process.argv.slice(2), pos = args.filter(a => !a.startsWith('--'));
@@ -14,7 +15,7 @@ await new Promise(r => server.listen(0, '127.0.0.1', r)); const home = `http://1
 const url = /^(https?|file|data):/.test(target) ? target : home + path.relative(root, path.resolve(target.split('?')[0])).split(path.sep).join('/') + (target.includes('?') ? '?' + target.split('?')[1] : '');
 const W = +(opt.w || (opt.mobile ? 390 : 1280)), H = +(opt.h || (opt.mobile ? 844 : 800)), DPR = +(opt.dpr || (opt.mobile ? 2 : 1));
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'sns-chrome-'));
-const chrome = spawn(process.env.CHROME || { darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', win32: 'C:/Program Files/Google/Chrome/Application/chrome.exe' }[process.platform] || 'google-chrome', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${prof}`, ...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), '--ignore-gpu-blocklist', '--hide-scrollbars', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--allow-file-access-from-files', '--no-first-run', '--no-default-browser-check', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', `--window-size=${W},${H}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const chrome = spawn(process.env.CHROME || { darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', win32: 'C:/Program Files/Google/Chrome/Application/chrome.exe' }[process.platform] || 'google-chrome', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${prof}`, ...(process.platform === 'darwin' ? ['--use-angle=metal'] : ['--enable-unsafe-swiftshader' /* draw without a graphics card if there is none */]), '--ignore-gpu-blocklist', '--hide-scrollbars', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--allow-file-access-from-files', '--no-first-run', '--no-default-browser-check', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', `--window-size=${W},${H}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const done = code => { try { chrome.kill('SIGKILL'); } catch {} setTimeout(() => { try { fs.rmSync(prof, { recursive: true, force: true }); } catch {} process.exit(code); }, 250); };
 const guard = setTimeout(() => { console.log('TIMEOUT'); done(2); }, +(opt.timeout || 110000));
 const ws = await new Promise((res, rej) => { let b = ''; chrome.stderr.on('data', d => { b += d; const m = b.match(/ws:\/\/\S+/); if (m) res(m[0]); }); chrome.on('exit', () => rej(new Error('chrome exited: ' + b))); });
@@ -28,7 +29,7 @@ const outside = new Set(); subs.push(m => { if (m.method === 'Network.requestWil
 const logs = []; subs.push(m => {
   if (m.method === 'Runtime.consoleAPICalled') logs.push(`[${m.params.type}] ` + m.params.args.map(a => a.value ?? a.description ?? a.type).join(' '));
   if (m.method === 'Runtime.exceptionThrown') { const d = m.params.exceptionDetails; logs.push(`[EXCEPTION] ${d.exception?.description || d.text} @${d.url}:${d.lineNumber + 1}`); }
-  if (m.method === 'Log.entryAdded') logs.push(`[${m.params.entry.level}] ${m.params.entry.text} ${m.params.entry.url || ''}`);
+  if (m.method === 'Log.entryAdded' && !/GL Driver Message \(OpenGL, Performance/.test(m.params.entry.text) /* the graphics driver's own speed notes, seen without a graphics card */) logs.push(`[${m.params.entry.level}] ${m.params.entry.text} ${m.params.entry.url || ''}`);
 });
 await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable'); await send('Network.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: DPR, mobile: !!opt.mobile });
@@ -37,7 +38,10 @@ if (opt.mobile) await send('Emulation.setTouchEmulationEnabled', { enabled: true
 const wait = ms => new Promise(r => setTimeout(r, ms));
 if (opt.seed) await send('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('salt-and-solder.save', ${JSON.stringify(JSON.stringify({ ...JSON.parse(fs.readFileSync(opt.seed, 'utf8')), at: Date.now() - 1000 * (opt.away || 0) }))}) } catch {}` }); // start from a saved game, left --away seconds ago
 if (opt.rafdelay) await send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const raf = window.requestAnimationFrame.bind(window), t0 = performance.now(), d = ${+opt.rafdelay}; window.requestAnimationFrame = f => { const w = d - (performance.now() - t0); return w > 0 ? setTimeout(() => raf(f), w) : raf(f); }; })()` }); // a page opened in the background draws nothing at first
+if (opt.nodraw) await send('Page.addScriptToEvaluateOnNewDocument', { source: `for (const k of ['drawArrays', 'drawElements', 'drawRangeElements', 'drawArraysInstanced', 'drawElementsInstanced']) for (const c of ['WebGLRenderingContext', 'WebGL2RenderingContext']) if (globalThis[c]?.prototype[k]) globalThis[c].prototype[k] = () => {};` });
 const evaluate = async js => { const r = await send('Runtime.evaluate', { expression: js, awaitPromise: true, returnByValue: true, userGesture: true, replMode: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
+const until = async (js, ms = 30000) => { for (const t0 = Date.now(); Date.now() - t0 < ms; await wait(80)) { try { const v = await evaluate(js); if (v) return v; } catch { /* the page is changing */ } } throw new Error(`waited ${ms / 1000} s for ${js}`); };
+const ready = `!window.oldPage && document.readyState === 'complete' && !/Loading/.test(document.querySelector('#play')?.textContent)`, reload = async (first = '') => { await evaluate(`window.oldPage = 1; ${first}; location.reload()`); await until(ready); }; // Play says Loading until the harbour is up
 const shot = async f => { const { data } = await send('Page.captureScreenshot', /\.jpe?g$/.test(f) ? { format: 'jpeg', quality: 91 } : { format: 'png' }); fs.mkdirSync(path.dirname(path.resolve(f)), { recursive: true }); fs.writeFileSync(f, Buffer.from(data, 'base64')); return f; };
 const key = async (k, ms = 60) => { const map = { ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39, Escape: 27, Enter: 13, ' ': 32 }; const p = { key: k, code: k.length === 1 && /[a-z]/i.test(k) ? 'Key' + k.toUpperCase() : k === ' ' ? 'Space' : k, windowsVirtualKeyCode: map[k] || k.toUpperCase().charCodeAt(0) }; await send('Input.dispatchKeyEvent', { type: 'keyDown', ...p }); await wait(ms); await send('Input.dispatchKeyEvent', { type: 'keyUp', ...p }); };
 const mouse = (type, x, y) => send('Input.dispatchMouseEvent', { type: { down: 'mousePressed', up: 'mouseReleased', move: 'mouseMoved' }[type], x, y, button: type === 'move' ? 'none' : 'left', buttons: type === 'up' ? 0 : 1, clickCount: type === 'move' ? 0 : 1 });
@@ -46,8 +50,8 @@ const size = (w, h) => send('Emulation.setDeviceMetricsOverride', { width: w, he
 let code = 0;
 try {
   const loaded = new Promise(r => subs.push(m => m.method === 'Page.loadEventFired' && r()));
-  await send('Page.navigate', { url }); await Promise.race([loaded, wait(20000)]); await wait(+(opt.wait || 2500));
-  if (opt.script) await (await import(pathToFileURL(path.resolve(opt.script)).href)).default({ size, evaluate, shot, wait, key, mouse, touch, log: (...a) => console.log(...a) });
+  await send('Page.navigate', { url }); await Promise.race([loaded, wait(20000)]); await wait(+(opt.wait || 2500)); if (opt.script) await until(ready);
+  if (opt.script) await (await import(pathToFileURL(path.resolve(opt.script)).href)).default({ size, evaluate, until, reload, shot, wait, key, mouse, touch, log: (...a) => console.log(...a) });
   if (opt.eval) console.log('EVAL', JSON.stringify(await evaluate(opt.eval), null, 1));
   if (!opt.script || pos[1]) console.log('SHOT', await shot(out));
 } catch (e) { console.log('FAILED', e.message); code = 1; }

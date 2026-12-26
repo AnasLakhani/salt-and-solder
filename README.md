@@ -66,6 +66,8 @@ node tools/test.mjs
 
 This needs Node 22 and Chrome. It plays the whole game with a robot player, then tries the real page with touch, mouse and keys.
 
+GitHub runs the same tests on every pull request. A change can only reach `main`, and with it the live site, once they all pass.
+
 ## Licence
 
 The code and art are under the [MIT License](LICENSE). Three.js and the two fonts keep [their own licences](THIRD_PARTY.md). If you release your own version, please give it its own name and icon.
