@@ -258,7 +258,7 @@ public final class MainActivity extends Activity {
 
         @JavascriptInterface
         public void save(String text) {
-            shop.edit().putString("save", text).apply();
+            
         }
     }
 }
