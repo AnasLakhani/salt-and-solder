@@ -1,13 +1,16 @@
 // Plays the finished Android app on a simulated phone of its own, and throws the phone away afterwards. node tools/android-check.mjs [--android=36]
-// Build the app first: cd android && ./gradlew assembleRelease. The phone comes with the Android SDK: sdkmanager emulator "system-images;android-36;google_apis;x86_64" (arm64-v8a on an Apple Silicon Mac).
+// It needs JDK 17 and the Android SDK, and a phone from there to play on: sdkmanager emulator "system-images;android-36;google_apis;x86_64" (arm64-v8a on an Apple Silicon Mac).
 // The web tests already play the whole game. This looks at what only the app does: hand the page its files, fill the screen, keep the shop safe outside the page, answer the back button and send links to the browser.
-import { execFile, spawn } from 'node:child_process'; import fs from 'node:fs'; import net from 'node:net'; import os from 'node:os'; import path from 'node:path';
+import { execFile, execFileSync, spawn } from 'node:child_process'; import fs from 'node:fs'; import net from 'node:net'; import os from 'node:os'; import path from 'node:path';
 
+process.chdir(path.join(import.meta.dirname, '..')); // always this project's own folders, wherever the command is typed
 const APP = 'io.github.anaslakhani.saltandsolder', arg = (k, d) => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d, stop = why => { console.log(why); process.exit(1); };
 const level = arg('android', '36'), abi = process.arch === 'arm64' ? 'arm64-v8a' : 'x86_64', out = 'dev/android'; fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
 const sdk = [process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT, `${os.homedir()}/Library/Android/sdk`, `${os.homedir()}/Android/Sdk`].find(p => p && fs.existsSync(p)) || stop('The Android SDK is missing. Set ANDROID_HOME.');
 const image = `system-images/android-${level}/google_apis/${abi}/`; if (!fs.existsSync(`${sdk}/${image}`) || !fs.existsSync(`${sdk}/emulator`)) stop(`There is no phone to play on. Get one with: sdkmanager emulator "system-images;android-${level};google_apis;${abi}"`);
-const built = ['app-release.apk', 'app-release-unsigned.apk'].map(f => `android/app/build/outputs/apk/release/${f}`).find(f => fs.existsSync(f)) || stop('Build the app first: cd android && ./gradlew assembleRelease');
+// Build first, so that it never plays yesterday's app. When nothing has changed, this takes seconds.
+const win = process.platform === 'win32'; try { execFileSync(win ? 'gradlew.bat' : './gradlew', ['assembleRelease', '-q'], { cwd: 'android', stdio: 'inherit', shell: win, env: { ...process.env, ANDROID_HOME: sdk } }); } catch { stop('The app does not build, so there is nothing to play.'); }
+const apks = 'android/app/build/outputs/apk/release', built = `${apks}/${JSON.parse(fs.readFileSync(`${apks}/output-metadata.json`, 'utf8')).elements[0].outputFile}`;
 
 const wait = ms => new Promise(r => setTimeout(r, ms)), home = fs.mkdtempSync(path.join(os.tmpdir(), 'salt-and-solder-')), t0 = Date.now(), at = () => `${((Date.now() - t0) / 1000).toFixed(0).padStart(4)} s`;
 const run = (cmd, args, opt = {}) => new Promise((yes, no) => execFile(cmd, args, { maxBuffer: 1 << 28, timeout: 120000, ...opt }, (e, so, se) => (e ? no(new Error(`${path.basename(cmd)} ${args.join(' ')}: ${String(se || so || e.message).trim().split('\n').slice(-3).join(' ')}`)) : yes(so))));
@@ -24,7 +27,7 @@ fs.writeFileSync(`${home}/phone.avd/config.ini`, Object.entries({ 'avd.ini.encod
 const words = fs.openSync(`${out}/phone.txt`, 'w'), phone = spawn(`${sdk}/emulator/emulator`, ['-avd', 'phone', '-port', String(port), '-no-window', '-no-audio', '-no-boot-anim', '-no-snapshot', '-no-metrics', '-gpu', process.env.CI ? 'swiftshader_indirect' : 'auto'], { env: { ...process.env, ANDROID_AVD_HOME: home }, stdio: ['ignore', words, words] });
 let gone = false; phone.on('exit', () => { gone = true; }).on('error', () => { gone = true; });
 const away = async () => { if (!gone) { await adb('emu', 'kill').catch(() => {}); for (let i = 0; i < 40 && !gone; i++) await wait(250); if (!gone) phone.kill('SIGKILL'); } fs.rmSync(home, { recursive: true, force: true }); };
-for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => away().then(() => process.exit(1)));
+for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => away().then(() => process.exit(1)));
 
 // ---- the page inside the app: ask it things, and touch it with a real finger
 
@@ -84,7 +87,7 @@ try {
   await soon('the app keeps its own copy of the shop', async () => (await shelf())?.sim.money === coins && `${coins} coins`); await start(); await soon('coming back finds the same game', () => js(`window.same === 1 && !document.hidden && SS.game.sim.state.money === ${coins}`));
 
   await tap('Privacy', `document.querySelector('.settings a[href="privacy.html"]')`, 'the privacy page opens in the app', () => js(`location.pathname === '/privacy.html' && document.readyState === 'complete'`));
-  await tap('the link to GitHub', `document.querySelector('main a[href^="https://github.com/"]')`, 'a link to the web opens the browser', elsewhere);
+  await tap('the link to GitHub', `document.querySelector('main a[href^="https://github.com/"]')`, 'a link to the web opens the browser', async () => { const f = await elsewhere(); return /chrome|browser/i.test(f) && f; });
   await start(); check('and not the app', (await js('location.pathname')) === '/privacy.html'); await back(); await soon('back returns to the game', async () => (await js('location.pathname')) === '/index.html' && (await button()) === 'Carry on', 90);
 
   // Android ends the page's own process when it needs the memory. The app has to open the shop again, unless that happens within ten seconds of opening.

@@ -21,7 +21,8 @@ final class PlayTest: XCTestCase {
     func testTheApp() throws {
         app.launch()
         check("opens and says Play", start.waitForExistence(timeout: 240) && start.label == "Play") // the very first page takes a busy Mac minutes
-        check("fills the whole screen", page.frame == app.windows.firstMatch.frame, "\(page.frame)")
+        let frame = page.frame, glass = XCUIScreen.main.screenshot().image.cgImage! // an app shown in a box with black edges has a window just as small, so the glass has to match too
+        check("fills the whole screen", frame == app.windows.firstMatch.frame && abs(frame.width * CGFloat(glass.height) - frame.height * CGFloat(glass.width)) < CGFloat(glass.width), "\(frame)")
 
         page.buttons["Play"].tap()
         check("a tap on Play starts the game", page.buttons["Pause and settings"].waitForExistence(timeout: 30))
