@@ -41,8 +41,24 @@ targets:
           UIColorName: Launch
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+  SaltAndSolderUITests: # plays the finished app with a finger, see tools/iphone-check.mjs. Never part of the app itself
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [SaltAndSolderUITests]
+    dependencies:
+      - target: SaltAndSolder
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.anaslakhani.saltandsolder.uitests
+        GENERATE_INFOPLIST_FILE: true
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: ""
 schemes:
   SaltAndSolder:
     build:
       targets:
         SaltAndSolder: all
+    test:
+      targets: [SaltAndSolderUITests]
+      captureScreenshotsAutomatically: false # Xcode would film the whole test, which a small Mac is too slow for. A failed test keeps its own pictures
