@@ -7,18 +7,20 @@ final class PlayTest: XCTestCase {
 
     private let app = XCUIApplication(), id = "io.github.anaslakhani.saltandsolder"
     private var page: XCUIElement { app.webViews.firstMatch }
+    /// The big button on the title: Play for a new shop, Carry on for one it knows.
+    private var start: XCUIElement { page.buttons.matching(NSPredicate(format: "label IN {'Play', 'Carry on'}")).firstMatch }
 
     override func setUp() {
         continueAfterFailure = false
     }
 
     override func tearDown() {
-        if testRun?.hasSucceeded == false { keep(XCUIScreen.main.screenshot(), "the last screen") }
+        if let run = testRun, run.totalFailureCount > 0 { keep(XCUIScreen.main.screenshot(), "the last screen") }
     }
 
     func testTheApp() throws {
         app.launch()
-        check("opens and says Play", page.buttons["Play"].waitForExistence(timeout: 120))
+        check("opens and says Play", start.waitForExistence(timeout: 240) && start.label == "Play") // the very first page takes a busy Mac minutes
         check("fills the whole screen", page.frame == app.windows.firstMatch.frame, "\(page.frame)")
 
         page.buttons["Play"].tap()
@@ -48,7 +50,7 @@ final class PlayTest: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: stored.path), "the web view stored nothing, so there is nothing to lose")
         try FileManager.default.removeItem(at: stored)
         app.launch()
-        check("the shop survives when the web view forgets it", page.buttons["Carry on"].waitForExistence(timeout: 120))
+        check("the shop survives when the web view forgets it", start.waitForExistence(timeout: 240) && start.label == "Carry on")
     }
 
     // MARK: - Helpers

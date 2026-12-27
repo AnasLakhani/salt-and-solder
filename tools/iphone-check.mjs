@@ -7,7 +7,7 @@ const arg = k => process.argv.find(a => a.startsWith(`--${k}=`))?.slice(k.length
 const simctl = (...a) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(), home = fs.mkdtempSync(path.join(os.tmpdir(), 'salt-and-solder-')); fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
 // A new iPhone starts about 250 programs at once and wants 4 GB, which is more than a small Mac can take. The game needs none of these, so its phone starts without them.
 // (com.apple.gamed looks useless too, but every start of a tested app waits ten seconds for it.)
-const without = `PosterBoard chronod liveactivitiesd navd linkd
+const without = `PosterBoard chronod liveactivitiesd navd linkd accessibility.axassetsd
   assistant_cdmd assistant_service siriactionsd siriinferenced siriknowledged sirittsd siri.context.service siri.acousticsignature corespeechd voiced voicebankingd speechmodeltrainingd
   intelligenceplatformd intelligencecontextd intelligenceflowd intelligencetasksd generativeexperiencesd knowledgeconstructiond naturallanguaged textunderstandingd modelcatalogd modelmanagerd mlhostd mlruntimed
   suggestd parsecd parsec-fbf proactiveeventtrackerd searchd searchtoold spotlightknowledged spotlightknowledged.updater corespotlightservice
@@ -30,10 +30,10 @@ const run = (cmd, args, limit) => new Promise(done => { const p = spawn(cmd, arg
 const xcode = (what, where, limit, ...more) => run('xcodebuild', [what, '-project', 'ios/SaltAndSolder.xcodeproj', '-scheme', 'SaltAndSolder', '-configuration', 'Release', '-destination', where, '-derivedDataPath', home, ...more], limit);
 
 // One thing after the other: a phone that is just starting keeps a small Mac busy for minutes, and building beside it takes far longer.
-let code = await xcode('build-for-testing', 'generic/platform=iOS Simulator', 420);
-if (!code) { create(); code = await run('xcrun', ['simctl', 'bootstatus', phone, '-b'], 420); if (!code) say(`the ${device} is up`); }
+let code = await xcode('build-for-testing', 'generic/platform=iOS Simulator', 300);
+if (!code) try { create(); code = await run('xcrun', ['simctl', 'bootstatus', phone, '-b'], 300); say(code ? `the ${device} did not start` : `the ${device} is up`); } catch (e) { code = 1; say(`no ${device} to play on: ${String(e.stderr || e.message).trim().split('\n').pop()}`); }
 if (!code) code = await xcode('test-without-building', `platform=iOS Simulator,id=${phone}`, 600, '-resultBundlePath', `${out}/result.xcresult`, '-collect-test-diagnostics', 'never');
 fs.writeFileSync(`${out}/xcodebuild.txt`, all); away();
 const ok = code === 0 && good > 0 && /\*\* TEST EXECUTE SUCCEEDED \*\*/.test(all); // never pass because nothing ran
-if (!ok) console.log(`What the test did last:\n${all.split('\n').filter(l => /^ +t = |rror/.test(l)).slice(-25).join('\n')}`);
-console.log(ok ? `all ${good} passed on ${device} in ${at().trim()}` : `failed on ${device} after ${good} good checks, ${at().trim()}. Pictures are in ${out}/result.xcresult (open it in Xcode), everything Xcode said is in ${out}/xcodebuild.txt`); process.exit(ok ? 0 : 1);
+const last = all.split('\n').filter(l => /^ +t = |rror/.test(l)).slice(-25); if (!ok && last.length) console.log(`What the test did last:\n${last.join('\n')}`);
+console.log(ok ? `all ${good} passed on ${device} in ${at().trim()}` : `failed on ${device} after ${good} good checks, ${at().trim()}. ${fs.existsSync(`${out}/result.xcresult`) ? `Pictures are in ${out}/result.xcresult (open it in Xcode), everything` : 'Everything'} Xcode said is in ${out}/xcodebuild.txt`); process.exit(ok ? 0 : 1);

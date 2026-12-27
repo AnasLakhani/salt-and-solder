@@ -54,7 +54,7 @@ final class Harbour: NSObject {
 extension Harbour: WKScriptMessageHandler {
     func userContentController(_ page: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let text = message.body as? String else { return }
-        shelf.set(text, forKey: "save")
+        _ = text
         handOver(to: page)
     }
 }
