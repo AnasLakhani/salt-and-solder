@@ -18,13 +18,13 @@ export const scenes = {
   // all three decks at once
   decks: { seed: 'end', time: .34, wear: 'pirate', at: [27.5, 3.4], face: .4, warm: 10, fill: inView(13, 34, 7), js: `S.player.carry = ['robot', 'robot', 'telly'];`, cam: { tall: [[4, 21, 30], [25.5, 1.2, -4.2], 40], wide: [[1, 19, 29], [24, .4, -3], 42] } },
   // the ferry is in and everybody shops
-  ferry: { seed: 'bFerry', time: .38, wear: 'captain', at: [-3.4, 3.6], face: .2, ferry: true, js: `S.player.carry = ['lamp', 'radio', 'lamp'];`, cam: { tall: [[-15, 11, 27], [-1, 2.2, 2.6], 38], wide: [[-15, 10, 26], [1, 1.6, 2], 40] } },
+  ferry: { seed: 'bFerry', time: .38, wear: 'captain', at: [-4.4, 4.4], face: .2, ferry: true, js: `S.player.carry = ['lamp', 'radio', 'lamp'];`, cam: { tall: [[-15, 11, 27], [-1, 2.2, 2.6], 38], wide: [[-15, 10, 26], [1, 1.6, 2], 40] } },
   // lanterns and lit signs
   night: { seed: 'c', time: .87, at: [-2.6, 3.4], face: .1, warm: 8, js: `S.player.carry = ['lamp', 'lamp', 'lamp'];`, cam: { tall: [[-9, 8.4, 20], [1.2, 3.2, -4], 40], wide: [[-10, 8, 19], [3, 2.4, -3], 42] } },
   // the title sign beside the shop: Google's banner (1024 by 500) and the picture links show (1200 by 630)
   banner: { seed: 'end', time: .31, at: [-2.2, 3.7], face: -.2, warm: 9, js: `S.player.carry = ['radio', 'lamp', 'radio'];`, sign: true, cam: { wide: [[-15.2, 7.4, 19], [-7.6, 2.9, -2.6], 38] } },
   // the ending: the beams sweep round, so wait until they cross the picture
-  light: { seed: 'end', time: .905, lit: true, wear: 'keeper', at: [33.4, 3.3], face: .2, warm: 4, beam: [-.75, -.35], cam: { tall: [[17.5, 6.8, 23], [33, 8.2, -11], 50], wide: [[15, 6.2, 21], [33, 6.6, -11], 46] } },
+  light: { seed: 'end', time: .905, lit: true, wear: 'keeper', at: [30.6, 4.2], face: -.3, warm: 4, beam: [-.75, -.35], cam: { tall: [[17.5, 6.8, 23], [33, 8.2, -11], 50], wide: [[15, 6.2, 21], [33, 6.6, -11], 46] } },
 };
 // customers between the camera and Pim take a step aside
 const aside = cam => `{ const c = ${JSON.stringify(cam)}[innerWidth / innerHeight < .9 ? 'tall' : 'wide'][0], P = S.player, L = Math.hypot(c[0] - P.x, c[2] - P.z), u = (c[0] - P.x) / L, v = (c[2] - P.z) / L; for (const b of S.customers) { const x = b.x - P.x, z = b.z - P.z, t = x * u + z * v, s = z * u - x * v, k = (s < 0 ? -1 : 1) * 1.15 - s; if (t > 0 && t < 4 && Math.abs(s) < 1.15) { b.x -= v * k; b.z += u * k; } } }`;
