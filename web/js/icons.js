@@ -46,6 +46,11 @@
     // moods, state, buttons
     heart: () => ply('M32 58C11 44 5 35 5 24 5 14 12 9 19 9c6 0 11 3 13 9 2-6 7-9 13-9 7 0 14 5 14 15 0 11-6 20-27 34z', C.red, 4) + el(18, 18, 5, 3.600, C.coral, 'transform="rotate(-35 18 18)"'),
     sad: () => disc(32, 34, 26, C.sky) + c(23, 26, 3.800, C.ink) + c(41, 26, 3.800, C.ink) + s('M22 43c5-7 15-7 20 0', C.ink, 5) + p('M46 31c5 6 5 11 0 11s-5-5 0-11z', C.sea, `stroke="${C.sea}" stroke-width="2" stroke-linejoin="round"`),
+    // how a customer feels, happiest first
+    glad: () => disc(32, 34, 27, '#5dbb87') + s('M17 27c2-5 9-5 11 0M36 27c2-5 9-5 11 0', C.ink, 4.500) + p('M17 36h30c0 10-6 16-15 16s-15-6-15-16z', C.ink) + p('M22 36h20v2.500a2.500 2.500 0 0 1-2.500 2.500h-15A2.500 2.500 0 0 1 22 38.500z', C.white),
+    fine: () => disc(32, 34, 27, C.yellow) + c(22.500, 26, 4, C.ink) + c(41.500, 26, 4, C.ink) + s('M20 38c5 8 19 8 24 0', C.ink, 4.500),
+    fed: () => disc(32, 34, 27, '#f2944c') + c(22.500, 28, 4, C.ink) + c(41.500, 28, 4, C.ink) + s('M16 19.500h11M37 19.500h11', C.ink, 4) + s('M21 43h22', C.ink, 4.500),
+    cross: () => disc(32, 34, 27, C.red) + c(22.500, 30, 4, C.ink) + c(41.500, 30, 4, C.ink) + s('M14 18l13 6.500M50 18l-13 6.500', C.ink, 4.500) + s('M20 47c5-9 19-9 24 0', C.ink, 4.500),
     clock: () => disc(32, 34, 27, C.sea) + c(32, 30, 20, C.cream) + s('M32 18v12l8 6', C.ink, 5.500) + c(32, 30, 3.600, C.red),
     ferry: () => r(35, 7, 11, 18, 2.500, C.navy) + r(35, 12, 11, 5, 0, C.coral) + r(11, 23, 40, 18, 4.500, C.plank) + [17, 28, 39].map(x => r(x, 28, 7, 6.500, 2, C.navy)).join('') + p('M4 37h56l-8 17a5 5 0 0 1-4.500 3h-31A5 5 0 0 1 12 54z', C.red, `stroke="${C.red}" stroke-width="3" stroke-linejoin="round"`) + p('M8 47h48l-4 7a5 5 0 0 1-4.500 3h-31A5 5 0 0 1 12 54z', C.ink, SH),
     star: () => ply(starD(32, 36, 25, 12.500), C.sea, 4, 7),
@@ -58,6 +63,7 @@
     lock: () => s('M20 30v-9a12 12 0 0 1 24 0v9', C.ink, 6.500) + box(10, 27, 44, 32, 8, C.rock, 5) + c(32, 39, 5, C.ink) + r(29.500, 39, 5, 11, 2.500, C.ink),
     reset: () => s('M50 22A21 21 0 1 0 53 36', C.ink, 7.500) + p('M54 8v18H36z', C.ink, `stroke="${C.ink}" stroke-width="4" stroke-linejoin="round"`),
     ledger: () => box(9, 5, 47, 54, 7, C.sea, 5) + r(9, 5, 11, 54, 5.500, C.seaDeep) + r(27, 14, 21, 14, 3.500, C.cream) + s('M31 21h13', C.ink, 3.500) + p('M40 40h9v20l-4.500-4-4.500 4z', C.red),
+    outfit: () => s('M32 17v-3.500a5 5 0 1 0-5-5', C.ink, 4) + ply('M23 18 7 27l5 12.500 8-3.500v24h24V36l8 3.500L57 27l-16-9c-2 4-5 5.500-9 5.500S25 22 23 18z', C.navy, 0, 3) + r(20, 33, 24, 4.500, 0, C.cream) + r(20, 42, 24, 4.500, 0, C.cream) + r(20, 51, 24, 4.500, 0, C.cream) + p('M22 17l10 8 10-8 3 2-6 14-7-6-7 6-6-14z', C.red),
     letters: () => g('rotate(-10 32 32)', r(6, 12, 50, 36, 5, C.coral)) + g('rotate(5 32 34)', r(6, 18, 52, 36, 5, C.plank) + r(6, 16, 52, 34, 5, C.cream) + r(43, 21, 10, 12, 2, C.red) + s('M13 25h18M13 33h22M13 41h14', C.sea, 3.600)),
 
     // upgrades
@@ -68,6 +74,7 @@
     solder: () => g('rotate(42 32 32)', r(24.500, -2, 15, 31, 7.500, C.red), r(33, -2, 6.500, 31, 3.200, C.ink, SH), r(22.500, 25, 19, 7, 3.500, C.ink), r(28, 31, 8, 17, 1, C.rock), p('M28 47h8l-4 9z', C.ink, `stroke="${C.ink}" stroke-width="1.500" stroke-linejoin="round"`)) + spark(13, 50, 12, C.yellow) + s('M30 58c8 2 8-8 15-7s5 8 13 6', C.rock, 4.500),
     shelf: () => box(15, 12, 14, 16, 3, C.red, 3) + box(34, 9, 15, 19, 3, C.sea, 3) + box(14, 36, 17, 15, 3, C.navy, 3) + c(42, 43.500, 7.500, C.coral) + r(5, 26, 54, 8, 3, C.plankMid) + r(5, 50, 54, 8, 3, C.plankMid) + r(5, 4, 8, 57, 3.500, C.plankDark) + r(51, 4, 8, 57, 3.500, C.plankDark),
     tide: () => g('rotate(-11 33 20)', crate(20, 5, 26, C.plankMid, C.plankDark)) + waves(36, 3, 3, 19.300, C.seaLight, 60) + `<path d="M3 49a7 6.500 0 0 1 9.700 0 9.700 8.600 0 0 1 19.300 0 9.700 8.600 0 0 1 19.300 0 7 6.500 0 0 1 9.700 0v6a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z" fill="${C.sea}"/>`,
+    lemonade: () => s('M35 22 42 4h9', C.red, 4.500) + p('M13 17h36l-4.500 38a5 5 0 0 1-5 4.500h-17a5 5 0 0 1-5-4.500z', C.sky, `stroke="${C.sky}" stroke-width="3" stroke-linejoin="round"`) + p('M15 27h32l-3.500 27a4 4 0 0 1-4 3.500h-17a4 4 0 0 1-4-3.500z', C.yellow) + r(21, 32, 10, 10, 2.500, C.white, 'fill-opacity=".75" transform="rotate(-12 26 37)"') + r(31, 41, 9, 9, 2.500, C.white, 'fill-opacity=".75" transform="rotate(14 35 45)"') + c(15, 18, 12, C.yellow) + c(15, 18, 9, C.cream) + s('M15 10v16M8 14l14 8M22 14 8 22', C.yellow, 2.600),
     paint: () => s('M14 26C12 2 52 2 50 26', C.ink, 4) + p('M11 23h42l-4 32a4.500 4.500 0 0 1-4.500 4h-25a4.500 4.500 0 0 1-4.500-4z', C.sky) + p('M50 45l-1 10a4.500 4.500 0 0 1-4.500 4h-25a4.500 4.500 0 0 1-4.500-4l-1-10 1 4a4.500 4.500 0 0 0 4.500 4h25a4.500 4.500 0 0 0 4.500-4z', C.ink, SH) + p('M7 22a4 4 0 0 1 4-4h42a4 4 0 0 1 4 4v4c0 5-7 5-7 0 0-3-5-3-5 0v13c0 6-9 6-9 0V31c0-3.500-6-3.500-6 0v2c0 5.500-8.500 5.500-8.500 0v-5c0-3-5.500-3-5.500 0 0 4-9 4-9-2z', C.red),
     crewPack: () => [1, -1].map(k => g(k > 0 ? '' : 'translate(64 0) scale(-1 1)', s('M20 40 7 15M20 45 6 29M20 49 9 42', C.navy, 8.500))).join('') + box(17, 20, 30, 34, 5, C.plankMid, 5) + r(28, 20, 8, 34, 0, C.plankDark),
     quickTill: () => s('M3 20h9M2 31h6', C.coral, 5) + g('translate(8 4) scale(.92)', till()),
