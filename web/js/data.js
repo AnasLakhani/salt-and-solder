@@ -98,13 +98,13 @@
   // --- What Pim wears. Bought in the ledger. Every outfit Pim owns keeps its perk, whichever one is on. (TUNE cost, perk.by)
   D.OUTFITS = [
     { id: 'mender', name: 'Mender', cost: 0, desc: 'Mustard apron, trusty tool belt', perk: null, note: 'Where it all began' },
-    { id: 'deckhand', name: 'Deckhand', cost: 150, desc: 'Striped jersey, clean white cap', perk: { id: 'speed', by: .06 }, note: 'Waddle 6% faster' },
-    { id: 'rain', name: 'Rain gear', cost: 600, desc: 'Yellow oilskins for wet salvage', perk: { id: 'tide', by: .15 }, note: 'Salvage lands 15% faster' },
-    { id: 'diver', name: 'Diver', cost: 1800, desc: 'Copper helmet, canvas suit', perk: { id: 'carry', by: 1 }, note: 'Carry 1 more' },
-    { id: 'captain', name: 'Captain', cost: 4500, desc: 'Navy coat, eight brass buttons', perk: { id: 'crew', by: .1 }, note: 'Crew walk 10% faster' },
-    { id: 'pirate', name: 'Pirate', cost: 9000, desc: 'Big hat, borrowed eye patch', perk: { id: 'boost', by: 15 }, note: 'Bottled boosts last 15 seconds longer' },
-    { id: 'robot', name: 'Tin robot', cost: 18000, desc: 'Riveted suit with a working key', perk: { id: 'help', by: .4 }, note: 'Benches beside Pim mend 40% faster' },
-    { id: 'royal', name: 'Pier royalty', cost: 36000, desc: 'A crown, a cape, good posture', perk: { id: 'tips', by: 1 }, note: 'Glad customers tip double' },
+    { id: 'deckhand', name: 'Deckhand', cost: 100, desc: 'Striped jersey, clean white cap', perk: { id: 'speed', by: .06 }, note: 'Waddle 6% faster' },
+    { id: 'rain', name: 'Rain gear', cost: 400, desc: 'Yellow oilskins for wet salvage', perk: { id: 'tide', by: .15 }, note: 'Salvage lands 15% faster' },
+    { id: 'diver', name: 'Diver', cost: 1200, desc: 'Copper helmet, canvas suit', perk: { id: 'carry', by: 1 }, note: 'Carry 1 more' },
+    { id: 'captain', name: 'Captain', cost: 2800, desc: 'Navy coat, eight brass buttons', perk: { id: 'crew', by: .1 }, note: 'Crew walk 10% faster' },
+    { id: 'pirate', name: 'Pirate', cost: 5500, desc: 'Big hat, borrowed eye patch', perk: { id: 'boost', by: 15 }, note: 'Bottled boosts last 15 seconds longer' },
+    { id: 'robot', name: 'Tin robot', cost: 9500, desc: 'Riveted suit with a working key', perk: { id: 'help', by: .4 }, note: 'Benches beside Pim mend 40% faster' },
+    { id: 'royal', name: 'Pier royalty', cost: 18000, desc: 'A crown, a cape, good posture', perk: { id: 'tips', by: 1 }, note: 'Glad customers tip double' },
     { id: 'keeper', name: 'Lightkeeper', cost: 0, needs: 'beacon', desc: 'Gran\u2019s own coat, buttons polished', perk: { id: 'patience', by: .2 }, note: 'Customers wait 20% longer' },
   ];
   // Pim's own two upgrades can be seen as well: `from` is the level at which each look starts.
