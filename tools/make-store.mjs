@@ -11,12 +11,12 @@ const sizes = {
 };
 const captions = [
   ['shop', 'sea', 'Mend what the tide brings in', 'Run a little repair shop on the pier'],
-  ['shelves', 'red', 'Keep the shelves full', 'Some want one, some want three'],
+  ['joy', 'red', 'Keep them smiling', 'Glad customers tip, cross ones go home'],
+  ['outfits', 'sun', 'Dress up for the job', 'Nine outfits, and every one helps'],
+  ['shelves', 'mint', 'Keep the shelves full', 'Some want one, some want three'],
   ['ferry', 'navy', 'Meet the ferry', 'When it docks, everybody shops'],
   ['crew', 'sun', 'Hire a crew', 'They work in shifts, so call them back'],
-  ['hurry', 'mint', 'Please hurry!', 'Customers speak up when they wait'],
   ['decks', 'sea', 'Open three decks', 'From radios and lamps to robots'],
-  ['night', 'navy', 'Trade after dark', 'The whole harbour lights up'],
   ['light', 'dusk', 'Relight the lighthouse', 'The last big job on the pier'],
 ];
 const only = flag('only') ? flag('only').split(',') : null, named = args.some(a => sizes[a] || a === 'banner'), want = Object.entries(sizes).filter(([k]) => !named || args.includes(k)), run = (cmd, env) => new Promise(done => { const p = spawn(process.execPath, cmd, { env: { ...process.env, ...env } }); let s = ''; for (const k of ['stdout', 'stderr']) p[k].on('data', d => { s += d; }); p.on('close', c => done({ ok: !c && /CONSOLE clean/.test(s), s })); });

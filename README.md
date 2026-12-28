@@ -21,7 +21,9 @@ Drag anywhere to walk, or use the arrow keys or WASD. Stand close to something a
 3. Carry the finished goods to their shelf.
 4. Stand behind the till to serve.
 
-Customers want one, two or three things at a time, and will ask you to please hurry. Spend the coins on benches, decks, upgrades and a crew. The crew works five-minute shifts.
+Customers want one, two or three things at a time. The face over their head says how they feel: glad ones tip, and cross ones go home and tell their friends. Nights are quiet, so use them to catch up.
+
+Spend the coins on benches, decks, upgrades, a crew and new outfits for Pim. The crew works five-minute shifts. Press **Pause** (or P) whenever you need a break.
 
 ## Run it yourself
 

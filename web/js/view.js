@@ -76,7 +76,7 @@
     }
 
     // ---------- birds ----------
-    const SAID = 2.3, RIGHT = { x: Math.cos(YAW), z: -Math.sin(YAW) };   // seconds a parting face stays up; what is to the right on the screen
+    const SAID = 2.3, LOUD = { fed: 1.2, cross: 1.45 }, RIGHT = { x: Math.cos(YAW), z: -Math.sin(YAW) };   // seconds a parting face stays up; how much bigger an unhappy face is drawn; what is to the right on the screen
     const PIM = { ...D.PLAYER, tint: 0, role: 'player', outfit: 'mender', boots: 0, pack: 0 }, arg = { t: 0, dt: 0, speed: 0, carrying: false, mood: 'ok', work: false };
     function makeBird(key, look) { const g = M.bird(look); g.scale.setScalar(.001); scene.add(g); return birds[key] = { g, k: 0, hide: 0, px: null, pz: 0, lx: 0, lz: 0, bub: null, bubName: '', dial: null, face: null, faceName: '', faceK: 0, said: 0, cols: 1, tipX: 0, tipY: 0, tipZ: 0 }; }
     function stackAt(v, b, i) { // world position of slot i in what a bird carries, written to the view record
@@ -106,7 +106,7 @@
     }
     // The mood itself: a little face beside the wish or over the head, and a big one on the way out.
     function face(v, name, x, y, z, size) {
-      if (name !== v.faceName) { if (v.face) scene.remove(v.face); v.face = name ? (M.mood || M.bubble)(name) : null; v.faceName = name; v.faceK = 0; if (v.face) scene.add(v.face); }
+      if (name !== v.faceName) { if (v.face) scene.remove(v.face); v.face = name ? M.mood(name) : null; v.faceName = name; v.faceK = 0; if (v.face) scene.add(v.face); }
       if (v.face) { v.faceK = Math.min(1, v.faceK + .08); const b = Math.max(.01, back(v.faceK)) * size; v.face.scale.set(b, b, 1); v.face.position.set(x, y, z); }
     }
     const undial = v => { if (v.dial) { scene.remove(v.dial); v.dial.userData.dispose(); v.dial = null; } }, shiftFull = c => { const i = sim.shiftInfo(c.id); return i ? Math.max(i.len, c.left) : c.left || 1; };
@@ -123,7 +123,7 @@
         const v = drawBird('c' + c.id, c, c, dt, false), top = v.g.userData.height || 1.25, wish = c.state === 'wait' && c.want ? c.count > 1 ? c.want + '*' + c.count : c.want : '';
         bubble(v, wish, c.x, top + .52, c.z);
         if (v.said > 0) { v.said -= dt; const k = SAID - v.said; face(v, v.said > 0 ? c.mood : '', c.x, top + .42 + Math.min(1, k * 1.4) * .3, c.z, .82 * Math.min(1, v.said * 5)); }
-        else if (wish) face(v, c.mood, c.x + RIGHT.x * .43, top + .86, c.z + RIGHT.z * .43, .46); else face(v, c.state === 'queue' || c.state === 'pay' ? c.mood : '', c.x, top + .3, c.z, .5);
+        else if (wish) face(v, c.mood, c.x + RIGHT.x * .43, top + .86, c.z + RIGHT.z * .43, .56 * (LOUD[c.mood] || 1)); else face(v, c.state === 'queue' || c.state === 'pay' ? c.mood : '', c.x, top + .36, c.z, .6 * (LOUD[c.mood] || 1));
       }
       for (const k in birds) { const v = birds[k]; if (!v.seen) { undial(v); if (v.bub) { scene.remove(v.bub); v.bub = null; v.bubName = ''; } face(v, ''); v.k -= dt * 5; if (v.k <= 0) { scene.remove(v.g); M.release(v.g); delete birds[k]; } else v.g.scale.setScalar(Math.max(.001, v.k)); } }
       blobs.instanceMatrix.needsUpdate = true;
@@ -156,7 +156,7 @@
         if (e.who === 'player') { run = runT > 0 ? run + 1 : 0; runT = .7; sfx('drop', { pitch: 1 + Math.min(run, 12) * .035, vol: .8 }); } else { const h = hear(b.x, b.z); if (h > .3) sfx('drop', { vol: .15 * h }); }
       },
       mend(e) { const sv = stations[e.station]; if (!sv) return; const s = S().stations[e.station], to = slotPos(sv, 'out', s.out - 1), h = hear(sv.x, sv.z); sv.hide.out++; fly(e.kind, sv.x, .95, sv.z, to, { d: .34, up: .8, s0: .4, s1: to.s, spin: 6.283, land: () => { sv.hide.out = Math.max(0, sv.hide.out - 1); } }); if (h > .05) { fx.burst('sparkle', sv.x, 1.2, sv.z, { n: 6 }); sfx('mend', { vol: .5 * h }); } },
-      sale(e) { const h = hear(e.x, e.z), d = D.STATIONS[e.till]; if (d) for (let i = 0; i < Math.min(5, 1 + e.items); i++) fly('coin', e.x, 1, e.z, { x: d.cash.x, y: .2, z: d.cash.z }, { delay: i * .05, d: .36, up: 1, spin: 9 }); UI()?.float('+' + SS.fmt(e.amount - e.tip), e.x, 1.9, e.z, e.ferry ? 'ferry' : 'sale'); if (e.tip) cue(.45, () => { UI()?.float('Tip +' + SS.fmt(e.tip), e.x, 2.1, e.z, 'tip'); if (h > .3) sfx('coin', { vol: .3 * h, pitch: 1.5 }); }); if (h > .05) sfx('till', { vol: .55 * h }); },
+      sale(e) { const h = hear(e.x, e.z), d = D.STATIONS[e.till]; if (d) for (let i = 0; i < Math.min(5, 1 + e.items); i++) fly('coin', e.x, 1, e.z, { x: d.cash.x, y: .2, z: d.cash.z }, { delay: i * .05, d: .36, up: 1, spin: 9 }); UI()?.float('+' + SS.fmt(e.amount - e.tip), e.x, 1.9, e.z, e.ferry ? 'ferry' : 'sale'); if (e.tip) cue(.55, () => { UI()?.float('Tip +' + SS.fmt(e.tip), e.x, 1.15, e.z, 'tip'); if (h > .3) sfx('coin', { vol: .3 * h, pitch: 1.5 }); }); if (h > .05) sfx('till', { vol: .55 * h }); },
       cash(e) { const p = S().player, near = Math.hypot(p.x - e.x, p.z - e.z) < 4; if (near) { const n = Math.min(16, 3 + Math.sqrt(e.amount) | 0); for (let i = 0; i < n; i++) fly('coin', e.x + (Math.random() - .5) * .8, .2 + Math.random() * .3, e.z + (Math.random() - .5) * .6, live, { delay: i * .028, d: .3, up: .9, s1: .5, spin: 8, land: () => { sfx('coin', { pitch: 1 + (coinRun = (coinRun + 1) % 14) * .045, vol: .5 }); } }); UI()?.float('+' + SS.fmt(e.amount), p.x, 2.3, p.z, 'cash'); fx.burst('coin', e.x, .5, e.z, { n: 5 }); } },
       spend(e) { const p = S().player, v = pads[e.pad]; if (!v || spendT > 0) return; spendT = .045; fly('coin', p.x, 1, p.z, { x: v.g.position.x + (Math.random() - .5) * .9, y: .05, z: v.g.position.z + (Math.random() - .5) * .9 }, { d: .26, up: .8, spin: 8, s1: .7 }); sfx('spend', { vol: .5 }); },
       built(e) { if (D.STATIONS[e.id]) addStation(e.id, true); fx.burst('puff', e.x, .3, e.z, { n: 16 }); fx.burst('confetti', e.x, 1.2, e.z, { n: 18 }); fx.ring(e.x, e.z, SS.palette.yellow); if (e.kind !== 'zone' && e.kind !== 'beacon') sfx('build'); },

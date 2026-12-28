@@ -1,6 +1,6 @@
 /* Salt & Solder: every modelled thing that is not the world itself. Birds, goods, stations, pads, bubbles.
    Shapes are turned, sawn and carved by the small makers in part 1, painted with vertex colours and merged, so one model is a handful of draw calls.
-   Models face +z, stand on y = 0. API: SS.models.{item, itemH, bird, animate, station, pad, bubble, arrow, bottle}. */
+   Models face +z, stand on y = 0. API: SS.models.{item, itemH, bird, animate, station, pad, bubble, mood, arrow, bottle}. */
 (function () {
   const SS = globalThis.SS = globalThis.SS || {};
   if (typeof THREE === 'undefined' || !SS.kit) return;
@@ -129,6 +129,8 @@
   const stroke = (pts, r, hex, len = 6) => pipe(pts.map(([x, y]) => [x, y, .004]), r, hex, { seg: 5, len, flat: .6 });
 
   /* ---------------------------------------------------------------- 2. birds */
+  // b.on puts a part that faces +z onto the wood or cloth b, at angle a from the front, height y
+  const seat = b => { b.on = (g, a, y, lift = 0, roll = 0) => { const R = b.r(y), [nr, ny] = b.n(y); at(g, 0, 0, 0, 0, 0, roll); at(g, 0, 0, 0, -atan2(ny, nr), 0, 0); return at(g, sin(a) * (R + lift * nr), y + lift * ny, b.z + cos(a) * (R + lift * nr), 0, a, 0); }; return b; };
   // Pear-shaped peg: belly B at yB, neck N at yN, head H at yH, crown at top. r(y) is exact, so paint, straps and hats can sit on it.
   const peg = o => {
     const { y0 = .075, B, yB, N, yN, H, yH, top, base = .64, sq = .9, z = 0 } = o, q = PI / 2, hill = (a, b, t) => a + (b - a) * (1 - cos(PI * t)) / 2;
@@ -136,9 +138,7 @@
     const n = y => { const e = .004, d = (r(min(y + e, top)) - r(max(y - e, y0))) / (min(y + e, top) - max(y - e, y0)), l = hypot(1, d); return [1 / l, -d / l]; };
     const [e, f, g, h] = [3, 4, 3, 6].map(k => k * FINE), ys = [...seq(e, i => yB - (yB - y0) * cos(i / e * q)), ...seq(f, i => lerp(yB, yN, i / f)), ...seq(g, i => lerp(yN, yH, i / g)), ...seq(h, i => yH + (top - yH) * sin(i / h * q))];
     const b = { ...o, y0, z, r, n, geo: (hex, seg = 22) => at(turn([[0, y0], [r(y0) * .97, y0], ...ys.slice(1).map(y => [r(y), y]), [0, top]], hex, { seg }), 0, 0, z) };
-    // put a part that faces +z onto the wood at angle a from the front, height y
-    b.on = (g, a, y, lift = 0, roll = 0) => { const R = r(y), [nr, ny] = n(y); at(g, 0, 0, 0, 0, 0, roll); at(g, 0, 0, 0, -atan2(ny, nr), 0, 0); return at(g, sin(a) * (R + lift * nr), y + lift * ny, z + cos(a) * (R + lift * nr), 0, a, 0); };
-    return b;
+    return seat(b);
   };
   // Cloth or leather patch hugging a peg. half(t): half width in radians, t 0 bottom .. 1 top. phi may slant with t.
   const patch = (b, { phi = 0, y0, y1, half, hex, trim, lift = .017, rows = 5, cols = 8, strap }) => {
@@ -243,7 +243,7 @@
   };
   // Work aprons. Pim: mustard, pocket, leather belt with tools, crossed straps on the back. Crew: navy with cream piping.
   const knot = (k, a, c) => K.merge([...[1, -1].map(q => at(ball(.062 * k, a, { seg: 6, rows: 4 }), q * .072 * k, 0, 0, 0, 0, q * .35, 1.25, .95, .62)), at(ball(.034 * k, c, { seg: 5, rows: 4 }), 0, 0, .018 * k), ...[1, -1].map(q => at(plate([[-.024, 0], [-.036, -.12], [.036, -.12], [.024, 0]], .02, c, { r: 0, back: false }), q * .04 * k, -.02 * k, 0, 0, 0, q * .34, k))]);
-  const apron = (S, pim) => {
+  const apron = (S, pim, load) => {
     const b = S.b, A = pim ? MUSTARD : '#2f4d80', T = pim ? '#fff0c4' : CREAM, w = b.yB + .085, lo = b.y0 + .085, hi = b.yN - .015, g = [];
     g.push(patch(b, { y0: lo, y1: w, half: t => 1.16 * sqrt(1 - pow(1 - min(t / .5, 1), 2) * .72), hex: A, trim: T, lift: .02, rows: 4, cols: 6 }), patch(b, { y0: w - .02, y1: hi, half: t => lerp(.82, .56, t), hex: A, trim: T, lift: .02, rows: 2, cols: 4 }));
     for (const k of [1, -1]) g.push(patch(b, { phi: t => k * lerp(.5, .66, t), y0: hi - .03, y1: b.yN + .045, half: () => .08, hex: A, lift: .022, rows: 1, strap: true }), patch(b, { phi: t => PI + k * lerp(.62, -.42, t), y0: w, y1: b.yN + .045, half: () => .1, hex: A, lift: .016 + (k > 0 ? .006 : 0), rows: 4, strap: true }));
@@ -251,13 +251,154 @@
     if (pim) {
       g.push(hoop(b, w, .075, .032, LEATHER, 20), b.on(bx(.09, .08, .03, BRASS, { r: .012 }), 0, w, .036), patch(b, { y0: lo + .05, y1: w - .062, half: () => .42, hex: '#d98a14', trim: T, lift: .034, rows: 1, cols: 3 }));
       g.push(b.on(bx(.13, .13, .07, '#96603a', { r: .02, tx: 1.1 }), 1.12, w - .05, .055), b.on(cy(.02, .02, .13, '#d8372a', { seg: 6, r: 0, nb: true }), 1.04, w + .055, .06), b.on(cy(.016, .016, .11, STEEL, { seg: 6, r: 0, nb: true }), 1.22, w + .05, .06));
-      g.push(b.on(bx(.13, .14, .07, '#96603a', { r: .02, tx: 1.1 }), -2.25, w - .05, .055), b.on(K.merge([cy(.02, .02, .2, '#e9c48b', { seg: 6, r: 0, nb: true }), at(bx(.13, .055, .055, STEEL, { r: .014 }), 0, .1, 0)]), -2.25, w + .07, .065), b.on(knot(1, MUSTARD, '#d98a14'), PI, w, .05));
+      if (!load) g.push(b.on(bx(.13, .14, .07, '#96603a', { r: .02, tx: 1.1 }), -2.25, w - .05, .055), b.on(K.merge([cy(.02, .02, .2, '#e9c48b', { seg: 6, r: 0, nb: true }), at(bx(.13, .055, .055, STEEL, { r: .014 }), 0, .1, 0)]), -2.25, w + .07, .065), b.on(knot(1, MUSTARD, '#d98a14'), PI, w, .05));
     } else g.push(hoop(b, w, .048, .026, T, 18), b.on(knot(.85, T, '#d9c9a4'), PI, w, .045), patch(b, { y0: lo + .06, y1: w - .055, half: () => .36, hex: '#24406e', trim: T, lift: .034, rows: 1, cols: 2 }));
     return g;
   };
-  // Four painted faces share one vertex buffer; blinking swaps the index only.
+  /* ---- Pim's wardrobe. An outfit is cloth hung round the bird, trimmings, a hat and its own sleeves; belts, buttons, straps and packs sit on `c`, the outside of the cloth. Harbour light bleaches paint, so these are a step deeper than they look. ---- */
+  const GOLD = '#e8a020', BRONZE = '#a3650f', CRIMSON = '#bf2a1e', NAVY = '#20437f', SNOW = '#fffaf0';
+  // A garment seen as a body of its own. O is its outline [[radius, height, paint?], ...] from the hem up.
+  const cloth = O => {
+    const r = y => { let i = 1; while (i < O.length - 1 && y > O[i][1]) i++; const a = O[i - 1], b = O[i]; return lerp(a[0], b[0], clamp((y - a[1]) / (b[1] - a[1]), 0, 1)); };
+    return seat({ z: 0, r, n: y => { const d = (r(y + .04) - r(y - .04)) / .08, l = hypot(1, d); return [1 / l, -d / l]; } });
+  };
+  // Hangs that outline round the bird. o: gap(t) half angle left open in front at t 0 hem .. 1 neck, trim paint and width tw along the open edges, fold(a, t) extra radius, lining paint where the inside shows
+  const drape = (O, hex, o = {}) => {
+    const n = (o.seg || 20) * FINE, k = O.length - 1, lo = O[0][1], hi = O[k][1], rows = [...(o.gap ? [] : [[0, lo + .03, INK]]), [O[0][0] - .05, lo + .02, o.under || INK], ...O.map((q, i) => i ? q : [q[0], q[1], q[2] || hex]), [O[k][0] - .05, hi + .012]], band = []; let c = hex; rows.forEach((q, i) => { if (q[2]) c = q[2]; band[i] = c; });
+    const grid = l => rows.map(([r, y]) => {
+      const t = clamp((y - lo) / (hi - lo), 0, 1), g = o.gap ? o.gap(t) : 0, e = (o.tw || .045) / max(r, .1), A = o.gap ? [g, g, ...(o.trim ? [g + e] : []), ...seq(n - 1, j => lerp(g + e, TAU - g - e, (j + 1) / n)), ...(o.trim ? [TAU - g - e] : []), TAU - g, TAU - g] : seq(n, j => j / n * TAU);
+      return A.map((a, j) => { const R = r - l + (r && o.fold ? o.fold(a, t) : 0) - (o.gap && (j < 1 || j > A.length - 2) ? .035 : 0); return [sin(a) * R, y, cos(a) * R]; });
+    }), G = grid(0), W = G[0].length;
+    return [sheet(G, (i, j) => o.gap && o.trim && (j < 2 || j > W - 4) ? o.trim : band[i], { wrap: !o.gap }), o.lining && sheet(grid(.014).slice(1).reverse(), (i, j) => j > 0 && j < W - 2 && (j < n * .36 || j > W - n * .36) ? o.lining : 0)];
+  };
+  // Strap, seam or trim laid over a body along [[angle, height], ...]: w wide, standing proud by lift.
+  const tape = (b, path, w, hex, lift = .02, n = 12) => {
+    const cv = new THREE.CatmullRomCurve3(path.map(p => new THREE.Vector3(p[0], p[1], 0)), false, 'catmullrom', .5), p = new THREE.Vector3(), less = (a, b) => a.map((e, i) => e - b[i]);
+    const pt = b.pt || ((a, y, l) => { const [nr, ny] = b.n(y), R = b.r(y) + l * nr; return [sin(a) * R, y + l * ny, b.z + cos(a) * R]; }), on = t => { cv.getPoint(clamp(t, 0, 1), p); return pt(p.x, p.y, 0); };
+    return sheet(seq(n + 3, i => { const t = clamp((i - 1) / n, 0, 1), h = i < 1 || i > n + 1 ? -.01 : lift, T = less(on(t + .02), on(t - .02)), P = on(t), N = less(pt(p.x, p.y, 1), P), S = [T[1] * N[2] - T[2] * N[1], T[2] * N[0] - T[0] * N[2], T[0] * N[1] - T[1] * N[0]], k = w / 2 / (hypot(...S) || 1); return [[-1, -.01], [-1, h], [1, h], [1, -.01]].map(([s, l]) => P.map((e, j) => e + S[j] * k * s + N[j] * l)); }), hex);
+  };
+  const stud = (r, hex, d = .02, seg = 7) => at(turn([[r, -.004], [r * .8, d], [0, d * 1.2]], hex, { seg }), 0, 0, 0, PI / 2, 0, 0), rivet = (r, hex) => spot(r, r, hex, { seg: 5, d: r * .8, dot: true }); // button and rivet facing +z
+  const buckle = (w, h, hex = GOLD) => K.merge([bx(w, h, .028, hex, { r: .01 }), at(bx(w * .5, h * .5, .034, LEATHER, { r: 0 }), 0, 0, 0)]);
+  const wear = (S, g, tilt, roll = 0, dy = 0) => at(at(K.merge([g, turn([[0, -.03, INK], [S.hat.r + .012, -.03]], INK, { seg: 10 })]), 0, S.hat.y - S.hat.c + dy, 0), 0, S.hat.c, S.hat.z, -tilt, 0, roll); // sits a hat on the head, pushed back by tilt; the disc inside keeps light out of its shadow
+  const round = (n, f) => seq(n * FINE, j => { const a = j / n / FINE * TAU; return f(sin(a), cos(a), a, j / FINE); });
+  // Head and beak alone, for outfits that hide the rest. A hat covers the crown; inside a helmet only the front (arc) shows.
+  const bust = (S, arc) => [dab(turn([arc ? .55 : .64, .743, .807, .87, .948, 1.02, 1.082, ...(arc ? [1.13, 1.17] : [])].map(y => [S.b.r(y), y]), INK, arc ? { seg: 14, a0: -arc, a1: arc } : { seg: 22 }), WHITE, (a, y) => blob(a, y, .64, .78, .865, .172)), S.x[0].clone()];
+  // Sleeve with a cuff, the wing tip peeping out like a hand. o: w, th sizes, bands [[t, paint], ...] rings of paint down the arm, tip
+  const sleeve = (S, s, c, cuff, o = {}) => {
+    const L = S.wing.len, k = S.wing.w * (o.w || 1.06), h = o.th || .05, b = .05 * s, bow = t => b * min(t * 1.6, 1.3);
+    return loft([[0, .052, .016, k * .38, c], [0, .02, h * .92, k * .82], ...(o.bands || [[.3]]).map(([t, p]) => [-.006 * t, -L * t, h * lerp(1, .92, t), k * lerp(1, .95, abs(t - .3)), p || 0, bow(t)]), [-.004, -L * .6, h * .95, k * .96, cuff, bow(.6)], [-.005, -L * .61, h * 1.24, k * 1.1, 0, bow(.61)], [-.01, -L * .77, h * 1.26, k * 1.05, 0, bow(.77)], [-.01, -L * .78, h * .72, k * .74, o.tip || INK, bow(.78)], [-.015, -L * .91, h * .6, k * .56, 0, bow(.91)], [-.02, -L * 1.03, 0, 0, 0, b * 1.3]], c, { seg: 8 });
+  };
+  const sleeves = (S, ...a) => [1, -1].map(s => sleeve(S, s, ...a));
+  // Peak of a cap, r the band it grows from
+  const peak = (r, d, drop, edge) => sheet([[-.03, -.045, 0], [d, -.05, -drop], [d + .012, -.034, -drop], [d * .4, -.01, -drop * .3], [0, .006, 0]].map(([R, y, k]) => [-1.1, -.74, -.37, 0, .37, .74, 1.1].map(p => { const f = pow(max(cos(p * 1.42), 0), .8), z = r + .01 + (R < 0 ? R : R * f); return [sin(p) * z, lerp(-.024, y, min(f * 1.7, 1)) + k * f, cos(p) * z]; })), i => i === 1 && edge || INK);
+  // The little storm lantern, hanging from its handle. The flame is painted far brighter than white, so it still glows at night.
+  const lantern = k => { const F = '#8f5a16'; return at(K.merge([turn([[.05, 0, F], [.07, .01], [.07, .03], [.054, .036, '#ff6a08*4'], [.066, .078, '#ffac3c*5'], [.054, .122, F], [.074, .13], [.05, .165], [0, .182]], F, { seg: 8 }), pipe([[-.05, .145, 0], [-.034, .225, 0], [.034, .225, 0], [.05, .145, 0]], .01, GOLD, { seg: 4, len: 5, caps: false }), ...[.8, 2.4, 4, 5.5].map(a => pipe([[sin(a) * .068, .025, cos(a) * .068], [sin(a) * .068, .132, cos(a) * .068]], .008, F, { seg: 3, caps: false }))]), 0, 0, 0, 0, 0, 0, k); };
+
+  const DRESS = {
+    deckhand(S) {
+      const b = S.b, J = '#fff1d8', N = '#1f3f80', r = S.hat.r + .02, W = '#fffdf6', O = [.19, .262, .33, .395, .46, .525, .59, .655, .71].map((y, i) => [b.r(y) + (i < 2 ? .038 : .026), y, i % 2 ? N : J]), c = cloth(O);
+      const hat = turn([[r - .05, -.045, '#cfc5b0'], [r + .026, -.055, W], [r + .046, .01], [r + .06, .058, N], [r + .064, .08, W], [r + .062, .104], [r + .04, .112], [r + .012, .062, '#e2d8c4'], [r - .012, .07, W], [r * .86, .14], [r * .56, .195], [0, .216]], W, { seg: 18 });
+      return { c, wings: sleeves(S, J, N, { bands: [[.12, N], [.24, J], [.36, N], [.48, J]] }), high: 1.26, parts: [bust(S), turn([[0, .085], [b.r(.08) + .012, .078], [b.r(.12) + .016, .12], [b.r(.2) + .016, .2]], '#182f58', { seg: 20 }), drape(O, J),
+        turn([[.32, .655, '#96211a'], [.385, .66, CRIMSON], [.402, .695], [.372, .732], [.32, .738]], CRIMSON, { seg: 20 }), patch(c, { phi: PI, y0: .42, y1: .69, half: t => .82 * pow(t, .8), hex: CRIMSON, lift: .03, rows: 4, cols: 4 }),
+        at(ball(.052, CRIMSON, { seg: 7, rows: 5 }), 0, .65, .394, 0, 0, 0, 1.1, .9, .8), [1, -1].map(k => at(plate([[-.03, .02], [-.058, -.15], [-.004, -.185], [.05, -.14], [.03, .02]], .026, '#cf3324', { r: .008 }), k * .038, .628, .398, -.08, k * .1, k * .36)), wear(S, hat, .34, -.16)] };
+    },
+    rain(S) {
+      const Y = '#ffb300', D = '#d07f08', N = NAVY, O = [[.472, .165, D], [.472, .19, Y], [.448, .29], [.418, .43], [.388, .56], [.35, .7]], c = cloth(O), q = S.hat, flap = [[.442, .475, D], [.44, .492, Y], [.412, .6], [.352, .71]];
+      return { c, wings: sleeves(S, Y, D, { w: 1.12 }), high: 1.25, parts: [bust(S), drape(O, Y, { fold: (a, t) => .012 * pow(1 - t, 2) * cos(a * 5) }), drape(flap, Y, { gap: t => lerp(.95, .7, t), seg: 14 }), tape(c, [[0, .185], [0, .42], [0, .69]], .13, '#ffbe1f', .014, 5), [.26, .375, .49, .605].map(y => c.on(stud(.032, N, .022, 8), 0, y, .014)),
+        [1, -1].map(k => [c.on(plate(rr(.17, .12, .022, 1), .03, D, { face: '#ffbe1f', back: false }), k * .7, .295, .006), c.on(bx(.19, .05, .036, Y, { r: .012, f: { ny: D } }), k * .7, .352, .014)]), turn([[.34, .655, D], [.402, .662, Y], [.42, .7], [.408, .742, N], [.36, .745], [.335, .7]], Y, { seg: 20 }), wear(S, ACC.souwester({ ...q, r: q.r + .02, k: 1.06 }, [Y, D]), .4)] };
+    },
+    diver(S) {
+      const C = '#cfae72', CD = '#8f6a3a', CU = '#93492e', CL = '#ad5f39', BR = GOLD, G = '#1c4d60', R = .468, O = [[.33, .1, CD], [.39, .16, C], [.428, .26], [.4, .335], [.432, .4], [.42, .54], [.385, .65], [.36, .7]], c = cloth(O), arc = t => [R * sin(t), -R * cos(t)];
+      const port = r => turn([[r, -.03, BR], [r, .026], [r * .78, .04], [r * .7, .016, G], [0, .034, '#2f7488']], BR, { seg: 9 }), ring = turn([...[0, .4, .8, 1.2, 1.6, 2, 2.32].map(arc), [.352, .33, BR], [.402, .326], [.42, .35], [.408, .384], [.355, .39], [.322, .366], [.308, .31, '#46291c'], [.2, .06]], CU, { seg: 18 });
+      const helm = K.merge([at(K.merge([ring, seq(8, i => { const a = (i + .5) / 8 * TAU; return at(rivet(.024, '#ffe2a0'), sin(a) * .382, .392, cos(a) * .382, -PI / 2, 0, 0); })]), 0, 0, 0, PI / 2, 0, 0), [1, -1].map(k => at(at(port(.145), 0, 0, 0, 0, 0, -k * PI / 2), k * (R - .012), .02, -.03)), at(at(port(.105), 0, 0, 0, .5, 0, 0), 0, (R - .008) * cos(.5), (R - .008) * sin(.5)),
+        at(turn([[.05, -.03, BR], [.05, .03], [.036, .034], [.036, .052], [.066, .056, CRIMSON], [.066, .078], [0, .084]], BR, { seg: 7 }), 0, R * cos(.42), -R * sin(.42), -.42, 0, 0), at(turn([[.075, -.03, BR], [.075, .02], [.05, .03, '#46291c'], [0, .024]], BR, { seg: 8 }), 0, .06, -R + .01, -PI / 2 + .1, 0, 0)]);
+      return { c, wings: sleeves(S, C, '#5b3a2a', { w: 1.12, th: .056 }), high: 1.4, hang: { d: .5 }, parts: [bust(S, 1.8), drape(O.slice(0, -1), C, { seg: 16 }), hoop(c, .325, .07, .026, LEATHER, 16), c.on(buckle(.1, .085), 0, .325, .024), [.46, -.46, .86, -.86].map(a => c.on(bx(.105, .12, .055, '#5d6b77', { r: .018 }), a, .318, .044)),
+        turn([[.36, .59, CU], [.432, .588, BR], [.45, .608, CL], [.43, .645], [.36, .7]], CU, { seg: 16 }), seq(8, i => at(at(rivet(.024, '#ffe2a0'), 0, 0, 0, -.8, 0, 0), 0, .632, .44).rotateY((i + .5) / 8 * TAU)),
+        c.on(plate(rr(.25, .135, .04, 1), .05, BR, { r: .012, face: '#f0ad34', back: false }), 0, .465, .02), [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => c.on(at(rivet(.015, BRONZE), x * .092, y * .038, 0), 0, .465, .047)), at(helm, 0, .905, -.005, -.1, 0, 0)] };
+    },
+    captain(S, load) {
+      const N = NAVY, L = '#2a58a8', G = GOLD, O = [[.45, .19, G], [.448, .218, N], [.425, .32], [.405, .43], [.396, .54], [.37, .63], [.345, .7]], c = cloth(O), q = S.hat, r = q.r + .02, W = '#fffdf6';
+      const hat = K.merge([turn([[r - .05, -.045, N], [r + .022, -.052], [r + .02, .036, G], [r + .024, .054, W], [r + .1, .13], [r + .112, .154, N], [r + .1, .172, W], [r * .8, .196, '#f3ead8'], [0, .214]], W, { seg: 20 }), peak(r, .13, .035, G), at(at(stud(.036, G, .02, 7), 0, 0, 0, -PI / 2, 0, 0), 0, .208, 0), at(stud(.056, G, .022, 9), 0, .008, r + .018), at(stud(.028, CRIMSON, .012, 6), 0, .008, r + .038)]);
+      const board = k => at(turn([[.075, -.08, BRONZE], [.112, -.072], [.112, -.024, G], [.1, .014], [.06, .034], [0, .04]], G, { seg: 8 }), k * .36, .69, 0, 0, 0, -k * .3, 1, 1, 1.15);
+      const lapel = k => [patch(c, { phi: t => k * lerp(.13, .37, t), y0: .47, y1: .69, half: t => lerp(.012, .27, t), hex: L, lift: .02, rows: 3, cols: 2 }), tape(c, [[k * .13, .465], [k * .38, .575], [k * .64, .67]], .022, G, .028, 5)];
+      return { c, wings: sleeves(S, N, G, { bands: [[.3], [.44, G], [.51, N]] }), high: 1.25, parts: [bust(S), drape(O, N), patch(c, { y0: .47, y1: .7, half: t => lerp(.01, .16, t), hex: W, lift: .01, rows: 2, cols: 2 }), lapel(1), lapel(-1), c.on(plate([[0, -.14], [.034, -.03], [.02, .05], [-.02, .05], [-.034, -.03]], .02, '#1a2230', { r: 0, back: false }), 0, .6, .022),
+        [1, -1].map(k => [.252, .322, .392, .462].map(y => c.on(stud(.028, '#f0a92c', .024, 8), k * .3, y, .004))), turn([[.32, .665, '#cfc5b0'], [.37, .67, W], [.374, .71], [.345, .738], [.31, .735]], W, { seg: 18 }), board(1), board(-1), !load && [tape(c, [[PI, .19], [PI, .3], [PI, .4]], .02, '#152c55', .006, 3), tape(c, [[PI - .7, .43], [PI, .43], [PI + .7, .43]], .06, L, .014, 5), [-.62, .62].map(k => c.on(stud(.024, '#f0a92c', .016, 6), PI + k, .43, .014))], wear(S, hat, .4)] };
+    },
+    pirate(S, load) {
+      const C = '#b5241d', D = '#7d1716', G = GOLD, H = '#2b2438', b = S.b, r = S.hat.r + .018, O = [[.488, .145, G], [.484, .175, C], [.452, .28], [.42, .39], [.4, .5], [.374, .61], [.348, .7]], c = cloth(O), gap = t => t < .5 ? lerp(.62, .3, t * 2) : lerp(.3, .44, t * 2 - 1);
+      const row = (x, y) => round(24, (s, k, a) => { const w = a > PI ? TAU - a : a, u = pow(w < 1.309 ? w / 1.309 : abs(w - 2.225) / .916, 2), R = r + x[0] + x[1] * u; return [R * s, y[0] + y[1] * u, R * k]; }); // the brim: folded up flat in front and at both sides, u is 1 at the three corners
+      const hat = sheet([row([-.05, 0], [-.04, 0]), row([.03, .02], [-.05, 0]), row([.055, .12], [.07, -.075]), row([.07, .24], [.2, -.135]), row([.062, .245], [.226, -.135]), row([.03, .2], [.2, -.13]), row([-.002, .02], [.05, -.02]), row([-.018, 0], [.14, 0]), row([-.1, 0], [.225, 0]), round(24, () => [0, .25, 0])], i => i === 3 || i === 4 ? G : H, { wrap: true });
+      const vane = [[.02, 0, .014, .014], [-.09, .05, .055, .024], [-.19, .085, .09, .028], [-.26, .1, .074, .026], [-.37, .1, .112, .026], [-.46, .075, .088, .022], [-.56, .02, .09, .018], [-.64, -.05, .03, .01], [-.66, -.07, 0, 0]]; // a wavy edge and a quill make it a feather
+      const plume = K.merge([loft(vane, SNOW, { seg: 6 }), pipe([[0, .016, 0], [0, .11, -.19], [0, .125, -.37], [0, .04, -.55]], .012, '#cdbf9f', { seg: 3, len: 5, caps: false })]);
+      return { c, wings: sleeves(S, C, D, { bands: [[.3], [.5, G], [.56, D]], w: 1.12 }), high: 1.44, oneEye: 1, parts: [bust(S), turn([[0, .09, H], [.28, .085], [.36, .17], [.395, .3], [.395, .385, CREAM], [.375, .47], [.33, .7]], CREAM, { seg: 12, a0: -1.1, a1: 1.1 }), turn([[0, .142, D], [.486, .142]], D, { seg: 16, a0: .64, a1: TAU - .64 }), drape(O, C, { gap, trim: G, tw: .05 }),
+        hoop(c, .4, .1, .03, '#4a2c1f', 20), c.on(buckle(.15, .135), 0, .4, .03), [1, -1].map(k => [.25, .52, .6].map(y => c.on(stud(.026, G, .02, 6), k * (gap((y - .145) / .555) + .22), y, .002))), !load && [tape(c, [[PI, .15], [PI, .24], [PI, .34]], .022, D, .006, 3), [-.3, .3].map(k => c.on(stud(.026, G, .02, 6), PI + k, .4, .028))],
+        turn([[.33, .64, '#d9ccb2'], [.39, .655, CREAM], [.395, .69], [.36, .735], [.32, .735]], CREAM, { seg: 16 }), at(plate([[-.05, .05], [-.085, -.1], [-.03, -.075], [0, -.13], [.03, -.075], [.085, -.1], [.05, .05]], .04, CREAM, { r: .012, back: false }), 0, .6, .385, -.1, 0, 0),
+        tape(b, [[-.72, .97], [-.2, 1.03], [.5, 1.07], [1.2, 1.03]], .035, LEATHER, .012, 7), b.on(spot(.088, .098, '#241d2e', { seg: 10, d: .03, tuck: .02 }), -S.E.a, S.E.y, .022), wear(S, K.merge([hat, at(at(plume, 0, 0, 0, 0, 0, -.35, 1.2), .29, .19, .12, .4, -.16, 0)]), .3)] };
+    },
+    robot(S, load) {
+      const T = '#86a3b3', TD = '#587384', E = '#138a86', n = 20 * FINE, sq = (v, p) => Math.sign(v) * pow(abs(v), p);
+      // rounded-square rings: [half width, half depth, height, paint?]
+      const pod = (rows, hex, p = .52) => { const band = []; let c = hex; rows.forEach((r, i) => { if (r[3]) c = r[3]; band[i] = c; }); return sheet(rows.map(r => seq(n, j => { const a = (j + .5) / n * TAU; return [r[0] * sq(sin(a), p), r[2], r[1] * sq(cos(a), p)]; })), i => band[i], { wrap: true }); };
+      const c = cloth([[.36, .12], [.42, .16], [.43, .3], [.42, .5], [.41, .6], [.34, .68]]); c.pt = (a, y, l) => { const R = 1 / pow(pow(abs(sin(a)) / c.r(y), 3.6) + pow(abs(cos(a)) / (c.r(y) * .93), 3.6), 1 / 3.6) + l; return [sin(a) * R, y, cos(a) * R]; };
+      c.on = (g, a, y, l = 0, roll = 0) => { const p = c.pt(a, y, 0), q = c.pt(a + .02, y, 0), h = atan2(p[2] - q[2], q[0] - p[0]); return at(at(g, 0, 0, 0, 0, 0, roll), p[0] + sin(h) * l, y, p[2] + cos(h) * l, 0, h, 0); }; // the tin is square with round corners
+      const F = .392, front = (g, x, y, z = 0) => at(g, x, y, F + z), studs = [.2, .325, .45, .57], tin = '#cfdde3';
+      const helm = K.merge([at(pod([[0, 0, -.375], [.32, .25, -.375, E], [.385, .305, -.34], [.405, .325, -.28, T], [.405, .325, .24], [.41, .33, .25, E], [.422, .342, .29], [.41, .33, .325], [.345, .27, .33], [.325, .25, .3, '#22303a'], [.24, .2, .06]], T, .46), 0, 0, 0, PI / 2, 0, 0), [1, -1].map(k => [at(cy(.1, .11, .07, CRIMSON, { seg: 10, nb: true, r: .02 }), k * .425, -.01, -.03, 0, 0, -k * PI / 2), at(cy(.045, .05, .05, GOLD, { seg: 7, nb: true }), k * .47, -.01, -.03, 0, 0, -k * PI / 2)]),
+        pipe([[0, .3, -.1], [0, .5, -.13]], .016, GOLD, { seg: 5, caps: false }), at(cy(.05, .06, .035, E, { seg: 8, nb: true }), 0, .335, -.105), at(ball(.052, '#ff4a34*1.25', { seg: 8, rows: 5 }), 0, .53, -.135), [-1.42, -.9, -.42, .42, .9, 1.42].map(a => { const R = pow(pow(abs(sin(a)) / .405, 4.35) + pow(cos(a) / .325, 4.35), -1 / 4.35); return at(at(rivet(.02, tin), 0, 0, 0, -PI / 2, 0, 0), sin(a) * R, cos(a) * R, .16, 0, 0, -a); })]);
+      const arm = s => { const g = turn([[0, -.455, '#9db6c3'], [.06, -.43], [.052, -.365, CRIMSON], [.078, -.35], [.078, -.31, E], [.064, -.3], [.064, -.23, TD], [.05, -.205, T], [.064, -.16, TD], [.05, -.115, T], [.072, -.03, E], [.06, .045], [0, .065]], T, { seg: 7 }), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * .95 + .055 * s * min(max(-p.getY(i), 0) * 3.4, 1.25), p.getY(i), p.getZ(i) * 1.3); return g; };
+      return { c, wings: [1, -1].map(arm), high: 1.45, key: 1, hang: { d: .4 }, parts: [bust(S, 1.8), pod([[0, 0, .11, TD], [.36, .33, .11], [.405, .375, .135], [.42, .39, .17, T], [.43, .4, .32], [.41, .38, .59], [.34, .31, .65, E], [.3, .28, .7]], T), at(helm, 0, .92, .0, -.08, 0, 0),
+        front(plate(rr(.5, .32, .05, 1), .03, E, { r: .01, face: '#e4ece6', back: false }), 0, .385, .006), front(at(turn([[.095, 0, GOLD], [.095, .03], [.078, .034, '#fff4de'], [0, .032]], GOLD, { seg: 12 }), 0, 0, 0, PI / 2, 0, 0), -.115, .4, .02), front(at(plate([[-.012, -.02], [.012, -.02], [0, .075]], .01, CRIMSON, { r: 0, back: false }), 0, 0, 0, 0, 0, -.6), -.115, .4, .058),
+        [[CRIMSON, .45], ['#ffc860*1.4', .375]].map(([h, y]) => front(stud(.032, h, .03, 8), .07, y, .02)), [0, 1, 2].map(i => front(bx(.1, .018, .02, TD, { r: 0 }), .165, .345 + i * .042, .02)), front(bx(.4, .022, .02, TD, { r: 0 }), 0, .265, .018), [-1, 1].map(k => studs.map(y => [c.on(rivet(.019, tin), k * .74, y), !load && c.on(rivet(.019, tin), PI + k * .74, y)])), !load && [0, 1, 2].map(i => c.on(bx(.3, .02, .02, TD, { r: 0 }), PI, .2 + i * .045, .004))] };
+    },
+    royal(S, load) {
+      const V = '#5f2a9c', W = SNOW, G = GOLD, b = S.b, r = S.hat.r + .024, O = load ? [[.62, .1, W], [.59, .175, V], [.49, .29], [.44, .44], [.39, .64], [.35, .7]] : [[.68, .1, W], [.65, .175, V], [.575, .3], [.49, .43], [.43, .55], [.39, .64], [.35, .7]], c = cloth([.1, .2, .3, .4, .5, .6, .7].map(y => [b.r(y) + .006, y])), back = cloth(O), gap = t => t < .62 ? 1.9 : lerp(1.9, .82, pow((t - .62) / .38, .8));
+      c.pt = (a, y, l) => { const w = abs(atan2(sin(a), cos(a))), k = clamp((w - gap(clamp((y - .1) / .6, 0, 1)) + .32) / .24, 0, 1), R = lerp(c.r(y), back.r(y), k) + l; return [sin(a) * R, y, cos(a) * R]; }; // straps lie on the bird in front and on the cape behind
+      const top = [.225, .135, .09, .135], crown = K.merge([sheet([[-.05, -.04, 0], [.03, -.045, 0], [.034, -.008, 0], [.016, .004, 0], [.016, 0, 1], [-.008, 0, 1], [-.014, .02, 0]].map(([d, y, k]) => round(20, (s, z, a, j) => { const h = top[floor(j) % 4] * k, R = r + d + h * .32; return [R * s, y + h, R * z]; })), i => i < 2 ? BRONZE : G, { wrap: true }), turn([[r - .008, .0, '#6d32ad'], [r * .92, .075], [r * .55, .14], [0, .155]], '#6d32ad', { seg: 12 }),
+        seq(5, i => [at(ball(.036, W, { seg: 5, rows: 3 }), 0, .243, r + .09).rotateY(i / 5 * TAU), at(at(stud(.038, [CRIMSON, '#1d8f8a', '#2f62c4', '#3f9a48', '#e06a1c'][i], .03, 6), 0, 0, 0, -.3, 0, 0), 0, .04, r + .028).rotateY((i + .5) / 5 * TAU)])]);
+      const trunk = dab(turn([[0, .075], [b.r(.075), .075], ...[.1, .17, .26, .36, .46, .56, .64].map(y => [b.r(y), y])], INK, { seg: 15, a0: -2.2, a1: 2.2 }), WHITE, (a, y) => blob(a, y, 0, 1.12, .26, .35)), link = [-1.05, -.8, -.55, -.28, 0, .28, .55, .8, 1.05].map(a => { const y = .47 + .15 * pow(abs(a) / 1.05, 1.7), R = b.r(y) + .03; return [sin(a) * R, y, cos(a) * R]; });
+      const anchor = load ? 0 : [tape(back, [[PI, .24], [PI, .36], [PI, .49]], .032, G, .02, 4), tape(back, [[PI - .17, .43], [PI, .43], [PI + .17, .43]], .03, G, .022, 2), tape(back, [[PI - .3, .345], [PI - .22, .27], [PI, .235], [PI + .22, .27], [PI + .3, .345]], .034, G, .022, 8), back.on(pipe(round(7, (s, k) => [s * .034, k * .034, 0]), .013, G, { closed: true, len: 7, seg: 4 }), PI, .525, .018)];
+      return { c, wings: sleeves(S, V, W, { w: 1.1 }), high: 1.33, sway: .5, hang: { d: .43 }, parts: [trunk, bust(S), turn([[0, .13, V], [.56, .13]], V, { seg: 10, a0: 1.95, a1: TAU - 1.95 }), drape(O, V, { gap, trim: W, tw: .06, lining: '#8a3fb0', seg: 18, fold: (a, t) => .024 * pow(1 - t, 1.5) * cos((a - PI) * 7) }), anchor, seq(9, i => !(load && abs(i - 4) < 2) && back.on(spot(.02, .032, INK, { seg: 5, dot: true, d: .004 }), 2 + i * (TAU - 4) / 8, .137, .026)),
+        turn([[.33, .64, '#cfc5b0'], [.425, .636, W], [.452, .675], [.425, .72], [.33, .742]], W, { seg: 17 }), seq(13, i => at(at(spot(.017, .028, INK, { seg: 5, dot: true, d: .006 }), 0, 0, 0, -.5, 0, 0), 0, i % 2 ? .697 : .67, i % 2 ? .443 : .452).rotateY((i + .5) / 13 * TAU)),
+        pipe(link, .021, G, { seg: 4, len: 14, caps: false, paint: i => i % 2 ? G : BRONZE }), b.on(at(turn([[.078, -.01, BRONZE], [.076, .018, G], [.05, .03], [.044, .022, CRIMSON], [0, .038]], G, { seg: 9 }), 0, 0, 0, PI / 2, 0, 0), 0, .44, .012), wear(S, crown, .16, -.1, .012)] };
+    },
+    keeper(S) {
+      const C = '#f7ead0', N = NAVY, G = GOLD, r = S.hat.r + .02, O = [[.478, .13, N], [.474, .168, C], [.45, .27], [.42, .4], [.396, .53], [.345, .7]], c = cloth(O), cape = [[.5, .465, N], [.496, .49, C], [.45, .605], [.39, .68], [.35, .715]];
+      const hat = K.merge([turn([[r - .05, -.045, C], [r + .022, -.052], [r + .022, .012, N], [r + .06, .075], [r + .056, .115], [r * .8, .168], [r * .4, .19], [0, .194]], N, { seg: 20 }), peak(r, .11, .03), at(stud(.058, G, .02, 9), 0, .04, r + .034), at(stud(.03, '#ffd98a*1.5', .016, 7), 0, .04, r + .052)]);
+      return { c, wings: sleeves(S, C, N, { w: 1.1 }), high: 1.22, parts: [bust(S), drape(O, C, { fold: (a, t) => .01 * pow(1 - t, 2) * cos(a * 5) }), tape(c, [[0, .14], [0, .4], [0, .7]], .028, N, .012, 5), [1, -1].map(k => [.225, .325, .5].map(y => c.on(stud(.03, G, .024, 8), k * .22, y, .004))), hoop(c, .405, .075, .024, LEATHER, 20), c.on(buckle(.11, .1), 0, .405, .026), c.on(lantern(1.35), .8, .15, .09), drape(cape, C, { gap: () => 1.05, trim: N, tw: .03, seg: 14 }),
+        turn([[.33, .655, N], [.392, .66], [.408, .7], [.372, .74], [.32, .74]], N, { seg: 18 }), wear(S, hat, .38)] };
+    },
+  };
+  // Wellies, by D.GEAR.boots: [boot, sole, band, toe]. s 1 is the left foot, -1 the right: the golden pair has a wing on the outside of each heel.
+  const WELLY = [0, ['#ffbf00', '#4a4550', '#ffd65c'], ['#c42a1c', '#3a3640', SNOW], ['#a5680a', SNOW, '#ffc93c', '#d9951a']], pairs = [];
+  const welly = (lvl, s) => {
+    const [c, sole, band, toe] = WELLY[lvl], up = loft([[-.105, .07, 0, 0], [-.092, .076, .068, .068], [-.02, .09, .086, .09], [.09, .083, .096, .08], [.2, .07, .1, .068, toe], [.268, .058, .064, .046], [.29, .054, 0, 0]], c, { seg: 8 }), p = up.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, max(p.getY(i), .03)); // a flat sole
+    const wing = [[0, 0], [.09, -.035], [.19, -.012], [.166, .02], [.255, .065], [.222, .094], [.29, .175], [.16, .185], [.03, .12]].map(([x, y]) => [x * s, y]); if (s < 0) wing.reverse();
+    return K.merge([up, at(plate([[-.066, -.115], [.066, -.115], [.093, -.05], [.096, .05], [.113, .15], [.056, .3], [-.056, .3], [-.113, .15], [-.096, .05], [-.093, -.05]], .036, sole, { r: 0 }), 0, .018, 0, PI / 2, 0, 0), at(turn([[.086, .1], [.085, .13, band], [.1, .136], [.101, .176], [.07, .186]], c, { seg: 8 }), 0, 0, -.02), lvl > 2 && at(plate(wing, .03, '#fffdf7', { r: 0 }), s * .07, .07, -.045, 0, s * .6, 0, 1.12)]);
+  };
+  const boot = lvl => pairs[lvl] || (pairs[lvl] = [1, -1].map(s => welly(lvl, s)));
+  // What Pim carries his own things in, by D.GEAR.pack. c: the cloth it is strapped over, d: how far back it hangs, y its middle, lift of the straps
+  const pack = (lvl, c, { d = c.r(.5), y = .47, lean = 0, lift = .024 } = {}) => {
+    if (!lvl) return []; const A = '#7a4527', AD = '#552f1b', R0 = { r: 0 }, g = [], put = (p, x, py, z, rx = 0, ry = 0, rz = 0) => { g.push(at(p, x, py, z, rx, ry, rz)); }, strap = (x, y0, y1, z) => put(bx(.045, y1 - y0, .02, AD, R0), x, (y0 + y1) / 2, z), clip = (x, py, z) => put(bx(.062, .05, .022, GOLD, R0), x, py, z), hang = roll => g.map(p => at(at(p, 0, 0, 0, 0, PI, roll), 0, y, -d, lean, 0, 0));
+    const roll = (l, R, a, b) => turn([[0, -l, b], [R * .45, -l, a], [R * .78, -l, b], [R, -l + .014, a], [R, -l * .62, AD], [R, -l * .5, a], [R, l * .5, AD], [R, l * .62, a], [R, l - .014], [R * .78, l, b], [R * .45, l, a], [0, l, b]].map((q, i, all) => q[2] || i < 1 ? q : [q[0], q[1], all[i - 1][2]]), a, { seg: 8 }).rotateZ(PI / 2);
+    if (lvl === 1) {
+      const B = '#b5945a', F = '#96733c'; y -= .05; put(bx(.42, .27, .21, B, { r: .045, tx: .93 }), 0, 0, .045); put(plate([[-.212, -.01], [-.15, -.075], [.15, -.075], [.212, -.01], [.204, .135], [-.204, .135]], .03, A, { r: .012, face: F, back: false }), 0, .01, .158); put(bx(.41, .035, .2, F, { r: .012 }), 0, .138, .062); for (const x of [-.1, .1]) { strap(x, -.1, .02, .178); clip(x, -.045, .186); }
+      return [hang(.09), tape(c, [[2.75, .58], [2.1, .67], [1.5, .7], [1.0, .675], [.45, .6], [-.1, .52], [-.7, .435], [-1.4, .37], [-2.1, .35], [-2.75, .37]], .062, A, lift, 18), c.on(buckle(.09, .08), .22, .567, lift)];
+    }
+    const big = lvl > 2, B = big ? '#1f6f8a' : '#5c8745', BD = big ? '#154f66' : '#436a33', w = big ? .52 : .47, h = big ? .52 : .43;
+    put(bx(w, h, .34, B, { r: .07, tx: .92 }), 0, 0, .07); put(bx(w * .98, .13, .36, BD, { r: .045, tx: .9, tz: .92 }), 0, h / 2 - .02, .075); put(bx(w * .68, h * .42, .1, B, { r: .035 }), 0, -h * .2, .25); put(bx(w * .7, .07, .115, BD, R0), 0, h * .02, .255);
+    for (const k of [-1, 1]) { put(bx(.09, h * .42, .2, BD, { r: .035 }), k * (w / 2 + .01), -h * .16, .07); strap(k * w * .22, -h * .1, h * .46, .262); clip(k * w * .22, h * .16, .268); }
+    if (big) {
+      put(pipe([[-.28, -.3, .02], [-.28, .1, .02], [-.28, .44, .02], [-.2, .53, .02], [0, .55, .02], [.2, .53, .02], [.28, .44, .02], [.28, .1, .02], [.28, -.3, .02]], .024, GOLD, { seg: 4, len: 11 }), 0, 0, 0); put(roll(.33, .082, '#c9402c', SNOW), 0, h / 2 + .115, .1);
+      put(pipe([[-.28, .4, .02], [-.38, .47, .02], [-.47, .45, .02], [-.475, .4, .02]], .015, GOLD, { seg: 4, len: 4 }), 0, 0, 0); put(lantern(1.25), -.475, .14, .02); put(pipe([[.28, .1, .06], [.28, 1.0, .06]], .014, CREAM, { seg: 4 }), 0, 0, 0); put(ball(.03, GOLD, { seg: 5, rows: 4 }), .28, 1.01, .06);
+      put(plate([[0, 0], [0, -.22], [.4, -.11]], .022, '#d8452f', R0), .285, .97, .06, 0, 0, -.06); put(plate([[.06, -.0165], [.06, -.2035], [.13, -.184], [.13, -.036]], .028, SNOW, R0), .285, .97, .06, 0, 0, -.06);
+    } else put(roll(.37, .088, '#c9402c', SNOW), 0, h / 2 + .125, .07);
+    const path = k => [[k * 2.7, .62], [k * 2.0, .69], [k * 1.5, .7], [k * 1.1, .67], [k * .86, .59], [k * .8, .48], [k * .95, .37], [k * 1.35, .32], [k * 2.0, .3], [k * 2.7, .3]];
+    return [hang(0), [1, -1].map(k => [tape(c, path(k), .065, A, lift, 11), c.on(bx(.08, .07, .028, GOLD, R0), k * .8, .48, lift)])];
+  };
+  // The tin robot's key turns by itself, so it is a mesh of its own
+  let keyGeo = null; const windup = () => keyGeo || (keyGeo = K.merge([at(cy(.036, .036, .2, BRONZE, { seg: 7, r: 0 }), 0, 0, -.06, PI / 2, 0, 0), at(cy(.06, .085, .07, GOLD, { seg: 9, r: .02 }), 0, 0, -.18, -PI / 2, 0, 0), ...[1, -1].map(k => at(pipe(round(10, (s, c) => [c * .1, s * .1, 0]), .04, GOLD, { closed: true, len: 10, seg: 5 }), k * .155, 0, -.18))]));
+  // Five painted faces share one vertex buffer; blinking swaps the index only.
   const faces = S => {
-    const h = S.hd || S.b, E = S.E, { a, y, rx, ry, ring } = E, k = rx / .052, line = ring || INK, both = f => [1, -1].flatMap(s => f(s)), L = E.lift || .008;
+    const h = S.hd || S.b, E = S.E, { a, y, rx, ry, ring } = E, k = rx / .052, line = ring || INK, both = f => [1, -1].flatMap(s => S.oneEye && s < 0 ? [] : f(s)), L = E.lift || .008;
     const pip = (s, dx, dy, r, l) => h.on(at(spot(r, r, '#ffffff*1.15', { seg: 8, d: .006, dot: true }), dx, dy, FINE > 1 ? l + .007 : l), s * a, y, L);
     const bed = s => ring ? [h.on(spot(rx * 1.42, ry * 1.32, ring, { d: .008, tuck: .016 }), s * a, y, .002)] : [];
     const open = both(s => [...bed(s), h.on(spot(rx, ry, '#141f28', { d: .016 }), s * a, y, L), pip(s, rx * .3, ry * .4, rx * .36, .014), pip(s, -rx * .34, -ry * .36, rx * .17, .013)]);
@@ -266,7 +407,9 @@
     // big damp eyes looking down, and a tear. (No brows: a steep camera turns drooping brows into cross ones.)
     const tear = k => sheet([[0, -1, 0], [.62, -.74, .5], [.9, -.2, .8], [.55, .5, .6], [0, 1.25, .1]].map(([r, v, z]) => seq(8, i => { const q = i / 8 * TAU; return [cos(q) * r * k, v * k, sin(q) * r * k * .55 + z * k * .35]; })), '#5cc3ea*1.15', { wrap: true });
     const sad = both(s => [...bed(s), h.on(at(spot(rx * .98, ry * .9, '#141f28', { d: .016 }), 0, -ry * .1, 0), s * a, y, L), pip(s, 0, ry * .3, rx * .44, .015), pip(s, s * rx * .3, -ry * .52, rx * .26, .013), h.on(at(tear(.03 * max(k, .8)), s * rx * .75, -ry * 1.35, .012), s * a, y, L)]);
-    return [open, blink, happy, sad];
+    // The same steep camera makes this one easy: brows that drop towards the beak, over eyes cut short.
+    const cross = both(s => [...bed(s), h.on(at(spot(rx, ry * .86, '#141f28', { d: .016 }), 0, -ry * .1, 0), s * a, y, L), pip(s, rx * .3, ry * .1, rx * .3, .014), h.on(stroke([[s * rx * 1.45, ry * 1.42], [s * rx * .1, ry * .98], [-s * rx * 1.25, ry * .42]], .026 * k, E.brow || INK, 3), s * a, y, L + .016)]);
+    return [open, blink, happy, sad, cross];
   };
 
   const breeds = {}, looks = {};
@@ -276,11 +419,16 @@
     S.body = K.merge([S.s, ...S.x]); S.wings = [1, -1].map(k => wingGeo(w, k)); S.shoulder = [xs, ys, S.b.z]; S.flare = clamp(atan2(S.b.B + .035 - xs, ys - S.b.yB), .16, .5); S.foot = K.merge(footGeo(S.foot, S.leg || 0)); S.stance = S.b.B * .4; S.height = h.top;
     S.reach = clamp((S.hold[1] - .06) / w.len / .95, 1, 1.62); return S;
   })());
-  const look = (species, acc, tint, role) => {
-    const key = species + '|' + acc + '|' + (acc === 'none' ? 0 : tint) + '|' + (role || ''); if (looks[key]) return looks[key];
-    const S = breed(species), q = S.hat, c = TINT[acc] && TINT[acc][tint % 5], parts = [S.body.clone()];
+  const look = (species, acc, tint, role, outfit, load) => {
+    if (DRESS[outfit]) acc = 'none'; // clothes bring their own hat
+    const key = species + '|' + acc + '|' + (acc === 'none' ? 0 : tint) + '|' + (role || '') + (outfit ? '|' + outfit + '|' + load : ''); if (looks[key]) return looks[key];
+    let S = breed(species); const q = S.hat, c = TINT[acc] && TINT[acc][tint % 5], fit = DRESS[outfit] && DRESS[outfit](S, load), parts = fit ? fit.parts : [S.body.clone()];
     if (S.crest && !HATS[acc]) parts.push(...S.crest.map(g => g.clone()));
-    if (role) parts.push(...apron(S, role === 'player'));
+    if (fit) { // clothes come with their own arms, which start further out and hang clear of the hem
+      const xs = fit.c.r(S.shoulder[1]) - .02; S = { ...S, wings: fit.wings, shoulder: [xs, S.shoulder[1], 0], flare: fit.flare || clamp(atan2(max(fit.c.r(.22), fit.c.r(.36)) + .05 - xs, S.shoulder[1] - .3), .3, .6), height: fit.high || S.height, oneEye: fit.oneEye };
+      parts.push(...pack(load, fit.back || fit.c, fit.hang)); if (fit.key) S.key = [windup(), ...[[.52, .4], [.41, .6], [.42, .72], [.42, .76]][load]];
+    } else if (role) parts.push(...apron(S, role === 'player', load));
+    if (!fit && load) parts.push(...pack(load, S.b, { lift: .045 }));
     if (HATS[acc]) parts.push(at(at(ACC[acc](q, c), 0, q.y - q.c, 0), 0, q.c, q.z, -HATS[acc] * (S.hatTilt ?? 1), 0, 0));
     else if (acc === 'scarf') parts.push(...scarf(S, c)); else if (acc === 'glasses') parts.push(...glasses(S, c));
     else if (acc === 'bow') { const h = S.hd || S.b; parts.push(h.on(ACC.bow({ k: clamp(q.k, .7, 1) }, c), .85, lerp(q.y, h.top, .62), .035, -.4)); }
@@ -288,7 +436,7 @@
     const face = counts.map(n => { const ix = new src.constructor(n0 + n); ix.set(src.subarray(0, n0)); ix.set(src.subarray(from, from + n), n0); from += n; const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) g.setAttribute(k, all.attributes[k]); g.setIndex(new THREE.BufferAttribute(ix, 1)); return g; });
     return looks[key] = { key, S, face, worn: 0 };
   };
-  // Outfits are shared, and the ones nobody is wearing are let go after a while: all 396 together would hold 40 MB.
+  // Outfits are shared, and the ones nobody is wearing are let go after a while: all 396 together would hold 47 MB.
   const SPARE = 24, spare = [];
   M.release = g => {
     const a = g.userData.a; if (!a || !a.look) return; const l = a.look; a.look = null; if (--l.worn > 0) return; spare.push(l);
@@ -296,10 +444,13 @@
   };
 
   let born = 0;
-  M.bird = ({ species = 'gull', acc = 'none', tint = 0, role } = {}) => {
-    const L = look(species, acc || 'none', tint || 0, role), { S, face } = L, g = new THREE.Group(), rig = new THREE.Group(), body = K.mesh(face[0]), w = S.wings.map(x => K.mesh(x, { cast: false })), f = [1, -1].map(() => K.mesh(S.foot, { cast: false })), [xs, ys, zs] = S.shoulder;
-    rig.add(body, w[0], w[1]); g.add(rig, f[0], f[1]); w[0].position.set(xs, ys, zs); w[1].position.set(-xs, ys, zs); f[0].position.set(S.stance, 0, .1); f[1].position.set(-S.stance, 0, .1); f[0].rotation.y = .16; f[1].rotation.y = -.16;
-    g.userData = { species, hold: { y: S.hold[0], z: S.hold[1] }, height: S.height, tall: max(0, S.height - 1.17), bob: 0, a: { rig, body, w, f, face, S, ph: born++ * 2.399 % TAU, t: 0, step: 0, s: 0, c: 0, h: 0, d: 0, w8: 0, jump: 0, wait: 1 + born * .73 % 3, shut: 0, mood: '' } };
+  // The player also has an outfit (an id in D.OUTFITS), boots and a pack (0 to 3, the names in D.GEAR). Boots lift Pim a little, so they show under every hem.
+  M.bird = ({ species = 'gull', acc = 'none', tint = 0, role, outfit, boots, pack } = {}) => {
+    const own = role === 'player' && species === 'puffin', shoes = own ? clamp(boots | 0, 0, 3) : 0, up = shoes ? .05 : 0;
+    const L = look(species, acc || 'none', tint || 0, role, own ? DRESS[outfit] ? outfit : 'mender' : '', own ? clamp(pack | 0, 0, 3) : 0), { S, face } = L, g = new THREE.Group(), rig = new THREE.Group(), body = K.mesh(face[0]), w = S.wings.map(x => K.mesh(x, { cast: false })), f = [0, 1].map(i => K.mesh(shoes ? boot(shoes)[i] : S.foot, { cast: false })), [xs, ys, zs] = S.shoulder;
+    rig.add(body, w[0], w[1]); g.add(rig, f[0], f[1]); w[0].position.set(xs, ys, zs); w[1].position.set(-xs, ys, zs); const wide = S.stance + (shoes ? .02 : 0); f[0].position.set(wide, 0, .1); f[1].position.set(-wide, 0, .1); f[0].rotation.y = .16; f[1].rotation.y = -.16;
+    let key = null; if (S.key) { key = K.mesh(S.key[0], { cast: false }); key.position.set(0, S.key[1], -S.key[2]); rig.add(key); }
+    g.userData = { species, hold: { y: S.hold[0] + up, z: S.hold[1] }, height: S.height + up, tall: max(0, S.height + up - 1.17), bob: 0, a: { rig, body, w, f, face, S, key, up, m: 0, x: 0, ph: born++ * 2.399 % TAU, t: 0, step: 0, s: 0, c: 0, h: 0, d: 0, w8: 0, jump: 0, wait: 1 + born * .73 % 3, shut: 0, mood: '' } };
     g.userData.a.look = L; L.worn++; const i = spare.indexOf(L); if (i >= 0) spare.splice(i, 1);
     M.animate(g, { t: 0, dt: 0, speed: 0 }); return g;
   };
@@ -307,23 +458,26 @@
   M.animate = (g, o) => {
     const u = g.userData, a = u.a; if (!a) return; const S = a.S, dt = min(o.dt || 0, .1), k = 1 - exp(-dt * 12), k2 = 1 - exp(-dt * 7), sp = clamp(o.speed || 0, 0, 1.2), mood = o.mood || 'ok'; a.t += dt; const t = a.t + a.ph;
     if (mood !== a.mood) { a.mood = mood; if (mood === 'happy') a.jump = 0; }
-    a.s += (sp - a.s) * k; a.c += ((o.carrying ? 1 : 0) - a.c) * k; a.h += ((mood === 'happy' ? 1 : 0) - a.h) * k; a.d += ((mood === 'sad' ? 1 : 0) - a.d) * k2; a.w8 += ((o.work ? 1 : 0) - a.w8) * k;
+    a.s += (sp - a.s) * k; a.c += ((o.carrying ? 1 : 0) - a.c) * k; a.h += ((mood === 'happy' ? 1 : 0) - a.h) * k; a.d += ((mood === 'sad' ? 1 : 0) - a.d) * k2; a.m += ((mood === 'fed' ? 1 : 0) - a.m) * k2; a.x += ((mood === 'cross' ? 1 : 0) - a.x) * k; a.w8 += ((o.work ? 1 : 0) - a.w8) * k;
     if (a.s > .02) a.step += dt * (6.5 + 8.5 * a.s); if (a.h > .01) a.jump += dt;
     const s = min(a.s * 1.15, 1), c = a.c, h = a.h, d = a.d, w = a.w8 * (1 - c), idle = 1 - s, sn = sin(a.step), cs = cos(a.step), up = abs(sn), land = pow(1 - up, 3);
+    // tired of waiting (m): looks left and right, and taps a foot now and then. Cross (x): leans in, wings on hips, and taps without end
+    const m = a.m * idle, x = a.x * idle, gaze = sin(t * .95), look = m * gaze * (1.5 - .5 * gaze * gaze) * .5, tap = m * clamp(sin(t * .8 + 1) * 5 - 2.4, 0, 1) * max(0, sin(t * 11)) + x * max(0, sin(t * 17)), lead = a.ph > PI ? 1 : 0;
     // two glad jumps, a breath, again; smaller while walking off
     const j = a.jump % 1.5, air = j < .84 ? abs(sin(j / .42 * PI)) : 0, thump = j < .84 ? pow(1 - air, 4) : max(0, 1 - (j - .84) * 5), hop = air * h * (.25 - .13 * s) * (1 - c * .6);
-    const breathe = sin(t * 2.1), y = up * .085 * s + hop, squash = land * .085 * s + thump * .1 * h * (1 - s * .6) + d * .05 - air * h * .05 + w * .03 * sin(t * 15) - breathe * .013 * idle;
-    a.rig.position.y = u.bob = y;
-    a.rig.rotation.set(.07 * s * (1 - c) - .1 * c + .17 * d + idle * (1 - c) * (max(0, sin(t * .83)) * sin(t * 5.2) * .028) + w * (.1 + .035 * sin(t * 15)), (sn * .1 * s + idle * (1 - w) * sin(t * .47) * sin(t * 1.21) * .22 * (1 - d)) * (1 - c * .75), sn * .15 * s * (1 - c * .3) + idle * sin(t * 1.05) * .018 + h * sin(a.jump * 7.5) * .06 * idle);
+    const breathe = sin(t * 2.1), y = up * .085 * s + hop, squash = land * .085 * s + thump * .1 * h * (1 - s * .6) + d * .05 - air * h * .05 + w * .03 * sin(t * 15) - breathe * .013 * idle + m * .03 + x * .022 * sin(t * 5);
+    a.rig.position.y = y + a.up; u.bob = y;
+    a.rig.rotation.set(.07 * s * (1 - c) - .1 * c + .17 * d + (.05 * m + .12 * x) * (1 - c) + idle * (1 - c) * (max(0, sin(t * .83)) * sin(t * 5.2) * .028) + w * (.1 + .035 * sin(t * 15)), (sn * .1 * s + idle * (1 - w) * sin(t * .47) * sin(t * 1.21) * .22 * (1 - d) * (1 - m) * (1 - x) + look) * (1 - c * .75), sn * .15 * s * (1 - c * .3) + idle * sin(t * 1.05) * .018 + h * sin(a.jump * 7.5) * .06 * idle + (lead ? -1 : 1) * (.02 * m + .03 * x));
     a.rig.scale.set(1 + squash * .55, 1 - squash, 1 + squash * .55);
-    const flap = h * (1 - c), rest = S.flare + .16 * s + up * .16 * s + breathe * .02 * idle - d * .1, reach = 1 + (S.reach - 1) * c;
+    const flap = h * (1 - c), rest = S.flare + .16 * s + up * .16 * s + breathe * .02 * idle - d * .1 - m * .06 + x * .5, reach = 1 + (S.reach - 1) * c;
     for (let i = 0; i < 2; i++) {
       const q = i ? -1 : 1, W = a.w[i], F = a.f[i], A = q * sn, lift = max(0, A), beat = sin(t * 15 + i * PI);
-      W.rotation.set((A * .38 * s + .14 * d) * (1 - c) * (1 - w) - 1.42 * c - w * (1.02 + .5 * beat), 0, q * (lerp(rest, .03, max(c, w * .8)) + flap * (1.15 + .55 * sin(a.jump * 24))));
-      W.scale.y = reach; F.position.y = lift * .1 * s + hop * .82; F.position.z = .1 - q * cs * .12 * s; F.rotation.x = -lift * .45 * s + air * h * .5;
+      W.rotation.set((A * .38 * s + .14 * d + .1 * m + .34 * x) * (1 - c) * (1 - w) - 1.42 * c - w * (1.02 + .5 * beat), 0, q * (lerp(rest, .03, max(c, w * .8)) + flap * (1.15 + .55 * sin(a.jump * 24))));
+      W.scale.y = reach; const toe = i === lead ? tap : 0; F.position.y = lift * .1 * s + hop * .82 + toe * .03; F.position.z = .1 - q * cs * .12 * s; F.rotation.x = -lift * .45 * s + air * h * .5 - toe * .42;
     }
+    if (a.key) a.key.rotation.z -= dt * (.8 + 2.6 * a.s);
     // eyelids
-    a.wait -= dt; if (a.wait < 0) { a.wait = 1.6 + Math.random() * 3.6; a.shut = .13; } a.shut -= dt; const f = a.face[h > .5 ? 2 : a.shut > 0 ? 1 : d > .4 ? 3 : 0]; if (a.body.geometry !== f) a.body.geometry = f;
+    a.wait -= dt; if (a.wait < 0) { a.wait = 1.6 + Math.random() * 3.6; a.shut = .13; } a.shut -= dt; const f = a.face[h > .5 ? 2 : a.x > .5 ? 4 : a.shut > 0 ? 1 : d > .4 ? 3 : 0]; if (a.body.geometry !== f) a.body.geometry = f;
   };
 
   /* ---------------------------------------------------------------- 3. goods */
@@ -564,6 +718,17 @@
       }; draw(); if (count) onFonts(draw);
     }
     const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: talk[name], transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false })); m.scale.set(.92, .92, 1); m.renderOrder = 60; return m;
+  };
+
+  // How a customer feels: the same round faces as on the menus ('glad', 'fine', 'fed', 'cross'), with a white rim that reads over planks, sea and night.
+  const moods = {};
+  M.mood = name => {
+    if (!moods[name]) {
+      const N = 128, tex = moods[name] = canvasTex(N), c = tex.image.getContext('2d'), draw = () => {
+        c.clearRect(0, 0, N, N); c.save(); c.shadowColor = 'rgba(50,28,16,.5)'; c.shadowBlur = 7; c.shadowOffsetY = 3; c.fillStyle = '#fffdf7'; c.beginPath(); c.arc(64, 58, 53, 0, TAU); c.closePath(); c.moveTo(117, 65); c.arc(64, 65, 53, 0, TAU); c.fill(); c.restore(); drawIcon(c, name, 64, 61.5, 111, draw); tex.needsUpdate = true;
+      }; draw();
+    }
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: moods[name], transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false })); m.scale.set(.68, .68, 1); m.renderOrder = 61; return m;
   };
 
   // The clock over a worker's head: a ring that runs down, minutes in the middle, and seconds in red for the last one.

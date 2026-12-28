@@ -8,7 +8,7 @@ Each file in `web/js/` adds something to one global object, `SS`. `index.html` l
 
 | File | What it does |
 | --- | --- |
-| `data.js` | Every number and name: goods, prices, stations, what unlocks when, upgrades, letters, customers |
+| `data.js` | Every number and name: goods, prices, stations, what unlocks when, upgrades, outfits, moods, letters, customers |
 | `kit.js` | Small geometry makers for painted wood: planks, turned shapes, boards |
 | `icons.js` | The painted icons, as SVG |
 | `models.js` | Birds, goods, benches, shelves, tills, signs and bubbles |
@@ -18,7 +18,7 @@ Each file in `web/js/` adds something to one global object, `SS`. `index.html` l
 | `audio.js` | Music and sound effects, made live with Web Audio |
 | `input.js` | Keys, mouse and the touch stick, turned into one direction |
 | `sim.js` | The rules of the game, with no drawing in it at all |
-| `ui.js` | Title, counters, ledger, letters and cards |
+| `ui.js` | Title, counters, ledger, wardrobe, letters and cards |
 | `save.js` | Saving on the device |
 | `view.js` | Draws the state of the game: camera, birds, goods and all the movement |
 | `main.js` | Starts everything and runs the loop |
@@ -34,6 +34,8 @@ sim.state;                    // everything there is to draw: player, customers,
 sim.on('hurry', e => { });    // news: sold, built, hurry, ferry, level and so on
 sim.buyUpgrade('pack');       // the ledger
 sim.buyShift('hand1');        // five more minutes from a crew member
+sim.buyOutfit('captain');     // a new outfit for Pim, who puts it on at once
+sim.wear('mender');           // back into one Pim already has
 sim.serialize();              // a plain object to save, which goes back in as `save`
 ```
 
@@ -43,15 +45,19 @@ sim.serialize();              // a plain object to save, which goes back in as `
 
 All of them are in `data.js`, or at the top of `sim.js`.
 
-* **Baskets.** A customer wants one, two or three of the same thing. One is the most common.
+* **Arrivals.** About six customers a minute with one shelf, about twenty with all six. After dark only a third of them come.
+* **Baskets.** A customer wants one, two or three things. One is the most common.
+* **Moods.** A customer's joy runs from 1 down to 0. Standing at a bare shelf takes it away, and so does a slow line. It shows as a face: glad, fine, fed up, cross. Some birds are in more of a hurry than others.
 * **Patience.** A customer who has waited a while calls out, then again later. If the shelf stays empty they give up on that item, and a till queue that never moves sends them home.
+* **The score.** Everybody who leaves has their say, and the score out of 100 follows the last fifteen or so. Glad customers tip a fifth and count double for the star. Below 50, fewer come.
+* **Outfits.** Nine of them. Each has a perk, and an outfit Pim owns keeps its perk whichever one is on. Pim's pack and boots change with their upgrades.
 * **Shifts.** A crew member works for five minutes, goes home, and comes back when paid. The "Longer shifts" upgrade adds time.
 * **Day and night.** One day in the harbour lasts seven minutes.
 * **While you are away.** The crew earns a little, for two hours at most.
 
 ## Drawing
 
-Three.js does the 3D. Every model is built from simple shapes, painted with vertex colours and merged, so there are no textures to load apart from the few signs drawn into a canvas. Goods on shelves are instanced. If a phone cannot keep up, the picture is drawn at a slightly lower resolution until it can. The **Low** picture setting draws fewer pixels and coarser shadows from the start.
+Three.js does the 3D. Every model is built from simple shapes, painted with vertex colours and merged, so there are no textures to load apart from the few signs drawn into a canvas. Goods on shelves are instanced. The pictures of Pim in the wardrobe come from the same renderer: they are drawn into a corner of the screen just before the harbour is painted over it, and copied from there. If a phone cannot keep up, the picture is drawn at a slightly lower resolution until it can. The **Low** picture setting draws fewer pixels and coarser shadows from the start.
 
 ## Saving
 
@@ -74,8 +80,8 @@ node tools/test.mjs
 
 That runs every check, about two minutes in all. `node tools/test.mjs rules` runs only the ones that need no browser. The checks include:
 
-* the rules: basket sizes, shifts, prices, and a whole game played from start to finish by a robot player
-* the real page in Chrome: touch, mouse and keys, saving, turning the phone, tiny screens, menus in the middle of the screen, starting over, the ferry, the ending
+* the rules: arrivals, moods, tips, basket sizes, shifts, outfits, and a whole game played from start to finish by a robot player
+* the real page in Chrome: touch, mouse and keys, saving, pausing, buying and wearing outfits, happy and cross customers, turning the phone, tiny screens, menus in the middle of the screen, starting over, the ferry, the ending
 * memory, and how long the shop's rules take per frame when it is busy
 
 `tools/shot.mjs` is the driver. It starts its own Chrome with an empty profile, so it never touches yours.
@@ -86,7 +92,7 @@ node tools/shot.mjs web/index.html picture.png --mobile --w=390 --h=844
 
 ### The apps, on simulated phones
 
-The tests above already play the whole game. These two play the finished apps, and look at what only the apps do: hand the page its files, fill the screen, turn with the phone, keep the shop safe outside the page, answer the back button and open links in the browser. Each starts a phone of its own and throws it away afterwards, so your own simulators and phones are left alone.
+The tests above already play the whole game. These two play the finished apps, and look at what only the apps do: hand the page its files, fill the screen, turn with the phone, pause when you leave, keep the shop safe outside the page, answer the back button and open links in the browser. Each starts a phone of its own and throws it away afterwards, so your own simulators and phones are left alone.
 
 ```bash
 node tools/android-check.mjs

@@ -18,8 +18,8 @@
     const hooks = {
       start() { audio.unlock(); audio.music(true); playing = begun = true; view.begin(); if (startedAt) { away((Date.now() - startedAt) / 1000); startedAt = 0; } keep(true); },
       settings(s) { Object.assign(settings, s); store.putSettings(settings); audio.set(settings); if (s.quality) view.setQuality(settings.quality); },
-      reset() { store.clear(); sim.replace(null); view.rebuild(); settings.hasSave = false; startedAt = 0; paused = false; if (playing) keep(true); },
-      pause(on) { paused = !!on; if (on) keep(true); },
+      reset() { store.clear(); sim.replace(null); view.rebuild(); settings.hasSave = false; startedAt = 0; paused = false; audio.hush(false); if (playing) keep(true); },
+      pause(on) { paused = !!on; audio.hush(on); if (on) keep(true); },
     };
     ui = SS.createUI({ sim, audio, settings, hooks, project: (x, y, z) => view.project(x, y, z), portrait: (canvas, look, o) => view.portrait(canvas, look, o) });
     let last = performance.now();

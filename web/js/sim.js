@@ -1120,7 +1120,7 @@
       }
     }
     const msCount = kind => kind === 'serve' ? S.served : kind === 'upgrade' ? stats.upgrades : kind === 'outfit' ? stats.outfits : kind === 'glad' ? S.joy.glad : kind === 'stock' ? (stats.shelved || 0) : stats.ferries;
-    const msText = m => m.kind === 'serve' ? 'Serve ' + m.target + ' birds' : m.kind === 'stock' ? 'Put ' + m.target + ' goods on the shelves' : m.kind === 'upgrade' ? 'Pick an upgrade from the ledger' : m.kind === 'outfit' ? 'Buy Pim a new outfit' : m.kind === 'glad' ? 'Send ' + m.target + ' birds home smiling' : 'Look after a whole ferry load';
+    const msText = m => m.kind === 'serve' ? 'Serve ' + m.target + ' birds' : m.kind === 'stock' ? 'Put ' + m.target + ' goods on the shelves' : m.kind === 'upgrade' ? 'Buy an upgrade' : m.kind === 'outfit' ? 'Buy Pim a new outfit' : m.kind === 'glad' ? 'Send ' + m.target + ' birds home smiling' : 'Look after a whole ferry load';
 
     function setGoal(id, text, have, target, x, z) {
       let g = S.goal;
@@ -1247,7 +1247,7 @@
         goals: { i: G.i, n: G.n, pads: G.pads, ms: G.ms ? { kind: G.ms.kind, target: G.ms.target, base: G.ms.base } : null }, stats: Object.assign({}, stats),
         ferryIn: timers.ferryIn < 0 && F.phase === 'away' ? -1 : F.phase === 'away' ? +timers.ferryIn.toFixed(1) : 25, bottleIn: +Math.max(5, timers.bottle).toFixed(1),
         income: +income.crew.toFixed(3), lit: S.lit, outfit: S.outfit, outfits: D.OUTFITS.filter(o => S.outfits[o.id]).map(o => o.id),
-        joy: { score: +S.joy.score.toFixed(1), n: S.joy.n, glad: S.joy.glad, fine: S.joy.fine, fed: S.joy.fed, cross: S.joy.cross },
+        joy: { score: +S.joy.score.toFixed(1), n: S.joy.n, glad: S.joy.glad, fine: S.joy.fine, fed: S.joy.fed, cross: S.joy.cross, last: S.joy.last.map(({ species, acc, tint, mood, why, item, t }) => ({ species, acc, tint, mood, why, item, t: Math.round(t) })) },
       };
     }
     function restore(sv) {
@@ -1262,6 +1262,8 @@
         const kept = Array.isArray(sv.outfits) ? sv.outfits : []; for (const o of D.OUTFITS) if (kept.includes(o.id) && (!o.needs || has[o.needs] === true)) S.outfits[o.id] = true;
         if (typeof sv.outfit === 'string' && own(S.outfits, sv.outfit)) S.outfit = sv.outfit; countPerks();
         const J = obj(sv.joy); S.joy.score = clamp(num(J.score, T.joy.start), 0, 100); for (const k of ['n', 'glad', 'fine', 'fed', 'cross']) S.joy[k] = whole(J[k], 0, 1e9, 0);
+        S.joy.last = (Array.isArray(J.last) ? J.last : []).slice(0, 5).map(obj).filter(l => D.SPECIES.includes(l.species) && D.ACCS.includes(l.acc) && D.MOODS.some(m => m.id === l.mood) && typeof l.why === 'string' && own(D.SAYS, l.why) && (l.item === null || D.PRODUCTS.includes(l.item)))
+          .map(l => ({ id: 0, species: l.species, acc: l.acc, tint: whole(l.tint, 0, 4, 0), mood: l.mood, why: l.why, item: l.item, t: whole(l.t, 0, 1e9, 0) }));
         for (const u of UN) if (has[u.id] === true && u.needs.every(n => S.built[n])) { applyUnlock(u, true); needs[u.id] = true; }
         for (const id in D.UPGRADES) { const n = D.UPGRADES[id].needs; if (n && !S.built[n]) S.up[id] = 0; }
         S.time = clamp(num(sv.time, 0), 0, 1e9); S.money = whole(sv.money, 0, 1e15, D.START.money);

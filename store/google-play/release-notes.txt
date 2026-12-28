@@ -1,1 +1,7 @@
 The pier is open for business. Mend, sell, hire a crew and relight the lighthouse.
+
+New in 1.1:
+• Customers come at a gentler pace, and nights are quiet.
+• Faces show how they feel. Glad ones tip.
+• Nine outfits for Pim, plus boots and packs that change with every upgrade.
+• A bigger Pause button. The shop waits when you leave the app.
