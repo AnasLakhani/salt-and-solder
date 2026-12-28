@@ -24,9 +24,10 @@
     if (p.carry.length) return P.why = 'bin', near('bin'); return P.why = 'idle', { x: 0, z: 3.6, r: .3 };
   };
   let hold = 0; setInterval(() => { if (!P.auto) return; const n = P.think(); if (P.last !== P.why) { P.last = P.why; hold = 3; } if (hold-- > 0 && P.to && P.why === 'haul') return; P.to = n;
-    if (Math.random() < .04) for (const id of ['pack', 'polish', 'solder', 'boots', 'shelf', 'paint', 'tide', 'quickTill', 'crewPack', 'crewBoots']) { const u = G.sim.upgradeInfo(id), pad = Math.min(1e9, ...G.sim.state.pads.map(a => a.cost - a.paid)); if (u && u.affordable && u.cost < Math.max(pad * .5, 45)) { G.sim.buyUpgrade(id); break; } } }, 120);
+    if (Math.random() < .04) for (const id of ['pack', 'polish', 'solder', 'boots', 'shelf', 'paint', 'tide', 'quickTill', 'lemonade', 'crewPack', 'crewBoots']) { const u = G.sim.upgradeInfo(id), pad = Math.min(1e9, ...G.sim.state.pads.map(a => a.cost - a.paid)); if (u && u.affordable && u.cost < Math.max(pad * .5, 45)) { G.sim.buyUpgrade(id); break; } }
+    if (Math.random() < .02) for (const o of D.OUTFITS) { const u = G.sim.outfitInfo(o.id), pad = Math.min(1e9, ...G.sim.state.pads.map(a => a.cost - a.paid)); if (!u.owned && u.affordable && u.cost <= Math.max(pad * .6, 150)) { G.sim.buyOutfit(o.id); P.log.push([Math.round(G.sim.state.time), 'wears ' + o.id]); break; } } }, 120);
   G.sim.on('built', e => P.log.push([Math.round(G.sim.state.time), e.id]));
   addEventListener('error', () => P.errs++);
-  P.sum = () => { const s = G.sim.state; return { t: Math.round(s.time), money: s.money, built: Object.keys(s.built || {}).length, served: s.served, rep: s.rep.level, birds: s.customers.length, carry: s.player.carry.join(), goal: s.goal && s.goal.text, why: P.why, calls: G.view.renderer.info.render.calls, tris: G.view.renderer.info.render.triangles, at: [s.player.x.toFixed(1), s.player.z.toFixed(1)], log: P.log.map(a => a.join(' ')).join(', ') }; };
+  P.sum = () => { const s = G.sim.state; return { t: Math.round(s.time), money: s.money, built: Object.keys(s.built || {}).length, served: s.served, rep: s.rep.level, joy: Math.round(s.joy.score), left: s.joy.n, wears: s.outfit, birds: s.customers.length, carry: s.player.carry.join(), goal: s.goal && s.goal.text, why: P.why, calls: G.view.renderer.info.render.calls, tris: G.view.renderer.info.render.triangles, at: [s.player.x.toFixed(1), s.player.z.toFixed(1)], log: P.log.map(a => a.join(' ')).join(', ') }; };
   return true;
 })();
