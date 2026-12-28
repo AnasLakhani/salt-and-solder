@@ -22,7 +22,7 @@ export const scenes = {
   // lanterns and lit signs
   night: { seed: 'c', time: .87, at: [-2.6, 3.4], face: .1, warm: 8, js: `S.player.carry = ['lamp', 'lamp', 'lamp'];`, cam: { tall: [[-9, 8.4, 20], [1.2, 3.2, -4], 40], wide: [[-10, 8, 19], [3, 2.4, -3], 42] } },
   // the title sign beside the shop: Google's banner (1024 by 500) and the picture links show (1200 by 630)
-  banner: { seed: 'end', time: .31, at: [-2.2, 3.7], face: -.2, warm: 9, js: `S.player.carry = ['radio', 'lamp', 'radio'];`, sign: true, cam: { wide: [[-15.2, 7.4, 19], [-7.6, 2.9, -2.6], 38] } },
+  banner: { seed: 'b', wear: 'captain', time: .31, at: [-2.2, 3.7], face: -.2, warm: 9, fill: `S.customers.filter(c => c.x > -6.6 && c.x < 3.6 && c.z > -3 && c.z < 5.6 && Math.hypot(c.x + 3.4, c.z - 5) > 2).length >= (i < 4000 ? 6 : 5)`, busy: true, freeze: true, hold: `for (const id of ['dispRadio', 'dispLamp']) S.stations[id].stock = Math.max(6, S.stations[id].stock);`, js: `S.player.carry = ['radio', 'lamp', 'radio'];`, sign: true, cam: { wide: [[-15.2, 7.4, 19], [-7.6, 2.9, -2.6], 38] } },
   // the ending: the beams sweep round, so wait until they cross the picture
   light: { seed: 'end', time: .905, lit: true, wear: 'keeper', at: [30.6, 4.2], face: -.3, warm: 4, beam: [-.75, -.35], cam: { tall: [[17.5, 6.8, 23], [33, 8.2, -11], 50], wide: [[15, 6.2, 21], [33, 6.6, -11], 46] } },
 };
