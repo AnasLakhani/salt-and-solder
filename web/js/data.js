@@ -7,12 +7,12 @@
   // --- Products. price in coins, mend in seconds per unit. (TUNE price, mend)
   D.ITEMS = {
     salvage: { name: 'Salvage', plural: 'salvage' },
-    radio:   { name: 'Radio', plural: 'radios', price: 10, mend: 1.7 },
-    lamp:    { name: 'Storm lamp', plural: 'storm lamps', price: 17, mend: 2.1 },
-    camera:  { name: 'Box camera', plural: 'box cameras', price: 32, mend: 2.6 },
-    gram:    { name: 'Record player', plural: 'record players', price: 56, mend: 3.2 },
-    telly:   { name: 'Little telly', plural: 'little tellies', price: 92, mend: 3.8 },
-    robot:   { name: 'Wind-up robot', plural: 'wind-up robots', price: 165, mend: 4.6 },
+    radio:   { name: 'Radio', plural: 'radios', price: 12, mend: 4 },
+    lamp:    { name: 'Storm lamp', plural: 'storm lamps', price: 20, mend: 5.5 },
+    camera:  { name: 'Box camera', plural: 'box cameras', price: 37, mend: 7.5 },
+    gram:    { name: 'Record player', plural: 'record players', price: 64, mend: 9.5 },
+    telly:   { name: 'Little telly', plural: 'little tellies', price: 105, mend: 12 },
+    robot:   { name: 'Wind-up robot', plural: 'wind-up robots', price: 190, mend: 14.5 },
   };
   D.PRODUCTS = ['radio', 'lamp', 'camera', 'gram', 'telly', 'robot'];
 
@@ -30,7 +30,7 @@
 
   // --- Stations. x,z = centre; w = size along x; d = size along z (collision footprint). FROZEN positions, TUNE caps/rates.
   D.STATIONS = {
-    dockA:      { type: 'dock', zone: 'A', x: -9.1, z: -1.5, w: 1.4, d: 3.4, cap: 12, rate: 1.3 },
+    dockA:      { type: 'dock', zone: 'A', x: -9.1, z: -1.5, w: 1.4, d: 3.4, cap: 12, rate: .6 },
     bin:        { type: 'bin', zone: 'A', x: -9.2, z: 3.2, w: 1.0, d: 1.0 },
     benchRadio: { type: 'bench', item: 'radio', zone: 'A', x: -4.8, z: -5.7, w: 2.6, d: 1.3, capIn: 8, capOut: 8 },
     benchLamp:  { type: 'bench', item: 'lamp', zone: 'A', x: -0.4, z: -5.7, w: 2.6, d: 1.3, capIn: 8, capOut: 8 },
@@ -46,7 +46,7 @@
     benchRobot: { type: 'bench', item: 'robot', zone: 'C', x: 32.2, z: -5.7, w: 2.6, d: 1.3, capIn: 8, capOut: 8 },
     dispTelly:  { type: 'display', item: 'telly', zone: 'C', x: 27.6, z: 0.8, w: 2.8, d: 1.5, cap: 6 },
     dispRobot:  { type: 'display', item: 'robot', zone: 'C', x: 32.2, z: 0.8, w: 2.8, d: 1.5, cap: 6 },
-    dockC:      { type: 'dock', zone: 'C', x: 39.1, z: -1.5, w: 1.4, d: 3.4, cap: 12, rate: 1.3 },
+    dockC:      { type: 'dock', zone: 'C', x: 39.1, z: -1.5, w: 1.4, d: 3.4, cap: 12, rate: .6 },
   };
   D.START = { money: 25, built: ['dockA', 'bin', 'benchRadio', 'tillA'], player: { x: -5, z: 3.6 } }; // TUNE money
 
@@ -57,7 +57,7 @@
     { id: 'benchLamp', kind: 'station', cost: 160, needs: ['dispRadio'], minServed: 3, name: 'Lamp bench' },
     { id: 'dispLamp', kind: 'station', cost: 130, needs: ['benchLamp'], name: 'Lamp shelf' },
     { id: 'hand1', kind: 'hire', role: 'hand', cost: 310, at: { x: -7.0, z: 4.0 }, needs: ['dispLamp'], name: 'Hire Bosun' },
-    { id: 'zoneB', kind: 'zone', zone: 'B', cost: 770, at: { x: 7.0, z: 2.6 }, needs: ['hand1'], name: 'The Boardwalk' },
+    { id: 'zoneB', kind: 'zone', zone: 'B', cost: 720, at: { x: 7.0, z: 2.6 }, needs: ['hand1'], name: 'The Boardwalk' },
     { id: 'benchCamera', kind: 'station', cost: 360, needs: ['zoneB'], name: 'Camera bench' },
     { id: 'dispCamera', kind: 'station', cost: 220, needs: ['benchCamera'], name: 'Camera shelf' },
     { id: 'hand2', kind: 'hire', role: 'hand', cost: 480, at: { x: 9.6, z: 4.2 }, needs: ['dispCamera'], name: 'Hire Dab' },
@@ -75,7 +75,7 @@
     { id: 'benchRobot', kind: 'station', cost: 6000, needs: ['dockC'], name: 'Robot bench' },
     { id: 'dispRobot', kind: 'station', cost: 4800, needs: ['benchRobot'], name: 'Robot shelf' },
     { id: 'hand4', kind: 'hire', role: 'hand', cost: 7500, at: { x: 30.2, z: 4.2 }, needs: ['dispRobot'], name: 'Hire Wick' },
-    { id: 'beacon', kind: 'beacon', cost: 16500, at: { x: 36.4, z: -4.4 }, needs: ['dispRobot'], name: 'Relight the lighthouse' },
+    { id: 'beacon', kind: 'beacon', cost: 14500, at: { x: 36.4, z: -4.4 }, needs: ['dispRobot'], name: 'Relight the lighthouse' },
   ];
   D.PAD = 1.7; // pad side length
 
@@ -119,6 +119,10 @@
     { id: 'glad', from: .72, rep: 2, name: 'Glad' }, { id: 'fine', from: .46, rep: 1, name: 'Fine' },
     { id: 'fed', from: .2, rep: 0, name: 'Fed up' }, { id: 'cross', from: 0, rep: 0, name: 'Cross' },
   ];
+  D.SAYS = { // what a customer says on the way out; %s is what they came for
+    quick: 'In and out in no time', all: 'Found everything I wanted', shelf: 'Had to wait for the %s', line: 'That line was slow',
+    gone: 'They ran out of %s', none: 'Went home without any %s', left: 'Gave up waiting in line',
+  };
   D.DAY = 420; // seconds from one sunrise to the next
 
   // --- Crew.

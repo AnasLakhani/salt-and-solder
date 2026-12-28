@@ -4,20 +4,24 @@
   'use strict';
   const SS = globalThis.SS = globalThis.SS || {};
 
-  const SAVE_V = 1, MAX_STEP = 1 / 30, BIRD_CAP = 34;
+  const SAVE_V = 1, MAX_STEP = 1 / 30, BIRD_CAP = 26;
 
   // Feel and pacing. Prices, costs and caps live in data.js.
   const T = {
     pim: { speed: 4.7, r: .35, cap: 4, reach: .95, every: 1 / 9, dwell: .1, west: -14, serve: 1.1, cash: 1.3, bottle: .95, help: 2.2, binWait: .6 },
-    guest: { speed: 3.3, r: .28, patience: 22, queuePatience: 70, one: .5, two: .32 },   // half the birds want one thing, a third want two, the rest three
-    fuss: { shelf: [7, 11], queue: [15, 21], again: [10, 15], gap: [4.5, 8] },             // seconds of waiting before a bird speaks up; `gap` keeps them from all talking at once
-    crew: { speed: 4.3, r: .28, cap: 3, every: 1 / 7, reach: 1.1, giveUp: 12 },
+    guest: { speed: 2.5, r: .28, patience: 30, one: .5, two: .32 },                        // half the birds want one thing, a third want two, the rest three
+    // Joy runs from 1 to 0. It lasts `shelf` seconds of standing at a bare shelf, or `line` seconds in line once `free` seconds have gone by; giving something up costs `gone`, getting it at last gives `treat`.
+    // Some birds have all day and some have a boat to catch (`rush`); the first `gentle` ones in a new shop are easy-going (`ease`). `tip` is a glad bird's share on top; `keep` is how much one opinion moves the shop's score.
+    joy: { shelf: 24, line: 36, free: 5, gone: .2, treat: .06, gentle: 5, ease: .4, rush: [.7, 1.5], tip: .2, keep: 1 / 14, start: 80 },
+    fuss: { shelf: [9, 13], queue: [15, 21], again: [10, 15], gap: [5, 9] },               // seconds of waiting before a bird speaks up; `gap` keeps them from all talking at once
+    crew: { speed: 3.5, r: .28, cap: 2, every: 1 / 7, reach: 1.1, giveUp: 12 },
     shift: { secs: 300, soon: 30, wage: .2, most: 2, nag: 75 },                             // a hire works this long and then goes home; the wage to call them back is a share of the hiring fee
-    till: { base: .55, each: .4 },
-    visits: [0, 14, 19, 20, 21.5, 27, 34],   // walk-in birds a minute, by number of shelves
-    walkIns: 27, walkInsFerry: 20,             // most walk-ins at once, normally and around a ferry
+    till: { base: .8, each: .5 },
+    visits: [0, 6, 8.5, 11, 14, 17, 21],     // walk-in birds a minute, by number of shelves
+    night: .35,                                // share of them that still comes after dark: time to catch up
+    walkIns: 17, walkInsFerry: 11,             // most walk-ins at once, normally and around a ferry
     gust: 1.3,                                 // tail wind
-    ferry: { move: 7, stay: 45, extra: 12, first: 25, gapMin: 100, gapMax: 125, share: .75 },
+    ferry: { move: 7, stay: 70, extra: 14, first: 25, gapMin: 170, gapMax: 200, share: .75, load: 4, most: 10, land: [1.5, 2.5] },
     bottle: { first: 80, min: 65, max: 95, ttl: 40, worth: 45 },
     offline: { cap: 7200, share: .07, least: 30 },
   };
@@ -57,7 +61,7 @@
     }
 
     /* ------------------------------------------------------------ state */
-    let S, list, docks, benches, shelves, tills, bin, guests, mob, waiting, pv, stats, G, timers, income, paidBy, unlockDirty, padWork, playerWork, nextId, lastLook;
+    let S, list, docks, benches, shelves, tills, bin, guests, mob, waiting, pv, stats, perks, G, timers, income, paidBy, unlockDirty, padWork, playerWork, nextId, lastLook;
 
     function fresh() {
       const ps = D.START.player;
@@ -69,12 +73,15 @@
         boosts: { pay: 0, feet: 0, bench: 0 },
         ferry: { phase: 'away', t: 0, eta: Infinity, left: 0, total: 0, served: 0 },
         rep: { level: 1, xp: 0, need: D.REP.need(1) }, goal: null, up: {},
+        outfit: 'mender', outfits: { mender: true },                                       // what Pim wears, and what hangs in the wardrobe
+        joy: { score: T.joy.start, n: 0, glad: 0, fine: 0, fed: 0, cross: 0, last: [] },     // the shop's score out of 100, how many birds had their say, how they felt, and the latest few, newest first
       };
+      countPerks();
       for (const id in D.UPGRADES) S.up[id] = 0;
       list = []; docks = []; benches = []; shelves = []; tills = []; bin = null; guests = new Map(); mob = []; waiting = {};
       for (const k of D.PRODUCTS) waiting[k] = 0;
       pv = { x: 0, z: 0 };
-      stats = { picked: 0, benched: 0, stocked: 0, cashed: 0, upgrades: 0, ferries: 0, happy: 0, sad: 0, sold: 0, binned: 0 };
+      stats = { picked: 0, benched: 0, stocked: 0, cashed: 0, upgrades: 0, outfits: 0, ferries: 0, sold: 0, tips: 0, binned: 0 };
       G = { i: 0, ms: null, n: 0, pads: 0, rest: 0, think: 0, spot: { x: ps.x, z: ps.z, key: '', hold: 0 } };
       timers = { spawn: 1, opened: 0, bottle: T.bottle.first, ferryIn: -1, ferryClock: 0, land: 0, toLand: 0, spent: 0, over: 0, full: 0, fuss: 0 };
       income = { slots: new Float64Array(12), i: 0, t: 0, age: 0, crew: 0 };
@@ -88,7 +95,9 @@
 
     const lvl = id => S.up[id] || 0;
     const boon = id => lvl(id) * D.UPGRADES[id].step;
-    const pimCap = () => T.pim.cap + boon('pack');
+    function countPerks() { perks = {}; for (const o of D.OUTFITS) if (o.perk && S.outfits[o.id]) perks[o.perk.id] = (perks[o.perk.id] || 0) + o.perk.by; }
+    const perk = id => perks[id] || 0;                                      // what all of Pim's outfits together are good for
+    const pimCap = () => T.pim.cap + boon('pack') + perk('carry');
     const crewCap = () => T.crew.cap + boon('crewPack');
     const priceOf = k => Math.max(1, Math.round(ITEMS[k].price * (1 + boon('polish'))));
     const gust = () => S.boosts.feet > 0 ? T.gust : 1;
@@ -409,7 +418,7 @@
     function topMost(carry, kind) { for (let i = carry.length - 1; i >= 0; i--) if (carry[i] === kind) return i; return -1; }
 
     function movePim(dt, mx, mz) {
-      const P = S.player, top = T.pim.speed * (1 + boon('boots')) * gust(), l = hyp(mx, mz), k = 1 - Math.exp(-dt * (l > .02 ? 12 : 16));
+      const P = S.player, top = T.pim.speed * (1 + boon('boots') + perk('speed')) * gust(), l = hyp(mx, mz), k = 1 - Math.exp(-dt * (l > .02 ? 12 : 16));
       pv.x += (mx * top - pv.x) * k; pv.z += (mz * top - pv.z) * k;
       const ox = P.x, oz = P.z;
       P.x += pv.x * dt; P.z += pv.z * dt;
@@ -539,7 +548,7 @@
       if (u.kind === 'station') {
         const s = addStation(u.id, quiet);
         if (s.type === 'dock' && !quiet) s.stock = 4;
-        if (s.type === 'display' && shelves.length === 1) timers.spawn = Math.min(timers.spawn, .6);
+        if (s.type === 'display' && shelves.length === 1) timers.spawn = Math.min(timers.spawn, .3);
         if (u.id === 'dispLamp' && timers.ferryIn < 0) timers.ferryIn = T.ferry.first - T.ferry.move;
       } else if (u.kind === 'zone') S.zones[u.zone] = true;
       else if (u.kind === 'hire') addCrew(u, quiet);
@@ -556,7 +565,7 @@
       for (let i = 0; i < docks.length; i++) {
         const s = docks[i];
         if (s.stock >= s.cap) { s._acc = 0; continue; }
-        s._acc += ST[s.id].rate * (1 + boon('tide')) * dt;
+        s._acc += ST[s.id].rate * (1 + boon('tide') + perk('tide')) * dt;
         while (s._acc >= 1 && s.stock < s.cap) { s._acc--; s.stock++; }
       }
       const pace = (1 + boon('solder')) * (S.boosts.bench > 0 ? 2 : 1);
@@ -564,7 +573,7 @@
         const s = benches[i];
         s.busy = s.in > 0 && s.out < s.capOut;
         if (!s.busy) { if (s.in < 1) s.progress = 0; continue; }
-        s.progress += pace * (s._help ? T.pim.help : 1) / ITEMS[s.item].mend * dt;
+        s.progress += pace * (s._help ? T.pim.help * (1 + perk('help')) : 1) / ITEMS[s.item].mend * dt;
         if (s.progress >= 1) {
           s.progress = s.in > 1 ? s.progress - 1 : 0; s.in--; s.out++;
           emit('mend', { station: s.id, kind: s.item, mint: false });
@@ -612,22 +621,41 @@
       let amount = 0; const items = c.carry.length;
       for (let i = 0; i < items; i++) amount += priceOf(c.carry[i]);
       if (S.boosts.pay > 0) amount *= 2;
-      earn(amount); S.served++; stats.happy++; stats.sold += items; unlockDirty = true;
+      const m = feeling(c.joy), tip = m.id === 'glad' ? Math.max(1, Math.round(amount * T.joy.tip * (1 + perk('tips')))) : 0; amount += tip;
+      earn(amount); S.served++; stats.sold += items; stats.tips += tip; unlockDirty = true;
       c.carry.length = 0; c.carry.push('bag');
-      emit('sale', { till: s.id, amount, items, x: s.x, z: s.z, ferry: c.ferry });
+      emit('sale', { till: s.id, amount, tip, items, x: s.x, z: s.z, ferry: c.ferry });
       const cash = s._def.cash;
       if (s.tube) { addMoney(amount); emit('cash', { amount, x: cash.x, z: cash.z, till: s.id }); }
       else pileUp(s, amount);
       if (c._trip0 === timers.ferryClock && c.ferry) { S.ferry.served++; timers.spent += amount; }
-      setMood(c, 'happy'); gainRep(); leave(c, s);
+      verdict(c, true, tip); gainRep(m.rep); leave(c, s);
     }
-    function setMood(c, m) { if (c.mood === m) return; c.mood = m; emit('mood', { id: c.id, mood: m, x: c.x, z: c.z }); }
 
-    function gainRep() {
+    /* ------------------------------------------------------------ joy: how customers feel, and what that does for the shop */
+    const feeling = joy => { let i = 0; while (joy < D.MOODS[i].from) i++; return D.MOODS[i]; };
+    function setMood(c) { const m = feeling(c.joy).id; if (c.mood === m) return; c.mood = m; emit('mood', { id: c.id, mood: m, x: c.x, z: c.z }); }
+    // Waiting or going without spoils somebody's mood. `what` remembers the reason: shelf, line or gone.
+    function sour(c, by, what) {
+      by *= c._easy ? T.joy.ease : c._rush;
+      c.joy = Math.max(0, c.joy - by); c._lost[what] += by; if (what !== 'line') c._item = c._shelf.item;
+      setMood(c);
+    }
+    // What a bird thinks of the shop, said once on the way out.
+    function verdict(c, sold, tip) {
+      const J = S.joy, L = c._lost; c._said = true; if (!sold) c.joy = Math.min(c.joy, .1); setMood(c);
+      J.n++; J[c.mood]++; J.score += (c.joy * 100 - J.score) * Math.max(T.joy.keep, 1 / (J.n + 4));
+      const why = !sold ? (L.line > L.shelf + L.gone ? 'left' : 'none') : c.mood === 'glad' ? (L.shelf + L.line + L.gone < .05 ? 'quick' : 'all') : L.gone > 0 ? 'gone' : L.line > L.shelf ? 'line' : 'shelf';
+      const say = { id: c.id, species: c.species, acc: c.acc, tint: c.tint, mood: c.mood, why, item: c._item, t: S.time };
+      J.last.unshift(say); if (J.last.length > 5) J.last.length = 5;
+      emit('rate', { id: c.id, mood: c.mood, why, item: c._item, sold, tip, score: J.score, x: c.x, z: c.z });
+    }
+
+    function gainRep(n) {
       const R = S.rep; if (R.level >= D.REP.max) { R.xp = R.need; return; }
-      R.xp++;
+      R.xp += n;
       if (R.xp < R.need) return;
-      R.level++; R.xp = 0; R.need = D.REP.need(R.level);
+      R.xp -= R.need; R.level++; R.need = D.REP.need(R.level); if (R.level >= D.REP.max) R.xp = R.need;
       const coins = nice(Math.max(10 * R.level, rate() * 20));
       addMoney(coins); S.earned += coins;
       emit('level', { level: R.level, coins });
@@ -649,8 +677,9 @@
       const g = D.FERRY.gang;
       const c = mover({
         id: nextId++, x: ferry ? g.x + rr(-.45, .45) : D.SHORE.x, z: ferry ? g.z + 1.9 : clamp(D.SHORE.z + rr(.1, 1.2), 6.5, 9.2), heading: ferry ? Math.PI : Math.PI / 2, speed: 0,
-        species: look, acc: pick(D.ACCS), tint: rnd() * 5 | 0, carry: [], want: null, count: 0, state: 'enter', mood: 'ok', ferry: !!ferry,
-        _pace: rr(.93, 1.09), _t: 0, _wait: 0, _wi: 0, _wants: wishList(), _spot: null, _shelf: null, _at: false, _till: null, _qx: 0, _qz: 0, _qi: 0, _qt: 0, _inline: false, _lane: 0, _out: 0, _bored: 0, _fussAt: 0, _born: S.time, _trip0: ferry ? timers.ferryClock : -1,
+        species: look, acc: pick(D.ACCS), tint: rnd() * 5 | 0, carry: [], want: null, count: 0, state: 'enter', joy: 1, mood: 'glad', ferry: !!ferry,
+        _easy: !ferry && timers.opened < T.joy.gentle, _lost: { shelf: 0, line: 0, gone: 0 }, _item: null, _said: false,
+        _pace: rr(.93, 1.09), _rush: rr(...T.joy.rush), _t: 0, _wait: 0, _wi: 0, _wants: wishList(), _spot: null, _shelf: null, _at: false, _till: null, _qx: 0, _qz: 0, _qi: 0, _qt: 0, _inline: false, _lane: 0, _out: 0, _bored: 0, _fussAt: 0, _born: S.time, _trip0: ferry ? timers.ferryClock : -1,
       });
       c._lane = c.z;
       const near = c.x, order = id => Math.abs(S.stations[SHELF[id]].x - near);
@@ -681,9 +710,9 @@
     }
     function takeOne(c) {
       const s = c._shelf;
-      s.stock--; c.carry.push(s.item); c.want = null;
+      s.stock--; c.carry.push(s.item); c.want = null; if (c.joy < 1) { c.joy = Math.min(1, c.joy + T.joy.treat); setMood(c); }
       emit('pickup', { who: 'customer', id: c.id, kind: s.item, station: s.id });
-      nextWish(c, .38);
+      nextWish(c, .7);
     }
     function nextWish(c, pause) {
       c._wi++; c.want = null;
@@ -704,11 +733,11 @@
       const s = c._till, i = s ? s.queue.indexOf(c.id) : -1;
       if (i >= 0) { s.queue.splice(i, 1); if (i === 0) s.serving = 0; }
       for (let k = 0; k < c.carry.length; k++) { const d = S.stations[SHELF[c.carry[k]]]; if (d && d.stock < d.cap) d.stock++; }   // goods go back on the shelf
-      c.carry.length = 0; setMood(c, 'sad'); leave(c, s);
+      c.carry.length = 0; leave(c, s);
     }
     function leave(c, fromTill) {
+      if (!c._said) verdict(c, false, 0);
       freeSpot(c); c.state = 'leave'; c.want = null; c._till = null; c._shelf = null;
-      if (c.mood !== 'happy') { stats.sad++; setMood(c, 'sad'); }
       const g = D.FERRY.gang, boat = c.ferry && c._trip0 === timers.ferryClock && S.ferry.phase === 'docked';
       c._out = boat ? 1 : 0;
       const tx = boat ? g.x + rr(-.4, .4) : D.SHORE.x - 1, tz = boat ? g.z - .05 : rr(6.6, 7.5);
@@ -728,30 +757,30 @@
     }
 
     function runGuests(dt) {
-      const top = T.guest.speed * gust();
+      const top = T.guest.speed * gust(), calm = 1 + boon('lemonade') + perk('patience');   // patience: every second of waiting feels this much shorter
       for (const k of D.PRODUCTS) waiting[k] = 0;
       let dead = 0;
       for (let i = 0; i < S.customers.length; i++) {
         const c = S.customers[i], sp = top * c._pace;
         if (c._plank) { plank(c, dt, sp); if (c._dead) dead++; continue; }
         if (c.state === 'enter' || c.state === 'browse' || c.state === 'wait') {
-          steer(c, dt, c.state === 'enter' ? sp * 1.08 : sp);
-          if (!c._at) { if (there(c)) { c._at = true; c._t = rr(.3, .65); c._wait = T.guest.patience * rr(.9, 1.1); if (c.state === 'enter') c.state = 'browse'; } continue; }
+          steer(c, dt, sp);
+          if (!c._at) { if (there(c)) { c._at = true; c._t = rr(.5, 1.1); c._wait = T.guest.patience / c._rush; if (c.state === 'enter') c.state = 'browse'; } continue; }
           const s = c._shelf;
           if (c.speed < .25) face(c, clamp(c.x, s._x0 + .4, s._x1 - .4), s.z, dt);
           if (!c._spot && claimSpot(c, s)) { c._at = false; goTo(c, c._spot.x, c._spot.z); continue; }
           if (c._t > 0) { c._t -= dt; continue; }
-          if (s.stock > 0 && c._spot) { c._wait = T.guest.patience * rr(.9, 1.1); takeOne(c); continue; }
+          if (s.stock > 0 && c._spot) { c._wait = T.guest.patience / c._rush; takeOne(c); continue; }
           if (c.state !== 'wait') { c.state = 'wait'; c._bored = 0; c._fussAt = rr(...T.fuss.shelf); }
           if (c.want !== s.item) { c.want = s.item; c.count = 1; for (let k = c._wi + 1; k < c._wants.length && c._wants[k] === s.item; k++) c.count++; }
-          waiting[s.item]++; grumble(c, dt, 'shelf');
-          if ((c._wait -= dt) <= 0) { setMood(c, 'sad'); c._wait = T.guest.patience; nextWish(c, .3); }
+          waiting[s.item]++; grumble(c, dt, 'shelf'); sour(c, dt / (T.joy.shelf * calm), 'shelf');
+          if ((c._wait -= dt / calm * (c._easy ? T.joy.ease : 1)) <= 0) { sour(c, T.joy.gone, 'gone'); c._wait = T.guest.patience / c._rush; nextWish(c, .5); }
         } else if (c.state === 'queue' || c.state === 'pay') {
           goTo(c, c._qx, c._qz); steer(c, dt, sp);
           if (c.speed < .25) turn(c, Math.PI, dt, 8);
-          if (c.state === 'queue') { if ((c._qt += dt) > T.guest.queuePatience) dropOut(c); else if (c._inline) grumble(c, dt, 'till'); }
+          if (c.state === 'queue' && (c._qt += dt) > T.joy.free) { sour(c, dt / (T.joy.line * calm), 'line'); if (c._lost.line >= .9) dropOut(c); else if (c._inline) grumble(c, dt, 'till'); }
         } else {
-          steer(c, dt, sp * 1.12);
+          steer(c, dt, sp * 1.08);
           if (c._out) { if (there(c, .3)) { if (S.ferry.phase === 'docked') { c._plank = true; c._gz = D.FERRY.gang.z + 1.9; c._gx = clamp(c.x, D.FERRY.gang.x - .4, D.FERRY.gang.x + .4); } else { c._out = 0; const z = rr(6.6, 7.5); goTo(c, D.SHORE.x - 1, z); } } }
           else if (c.x < D.SHORE.x + .3) { gone(c); dead++; }
         }
@@ -768,13 +797,16 @@
     }
 
     /* ------------------------------------------------------------ who turns up */
+    // 0 by day, 1 in the middle of the night
+    const dark = () => { const p = S.time / D.DAY % 1; return clamp(Math.min((p - .7) / .05, (.97 - p) / .05), 0, 1); };
     function visitRate() {
       if (!shelves.length) return 0;
       let q = 0, w = 0;
       for (let i = 0; i < tills.length; i++) q += tills[i].queue.length;
       for (let i = 0; i < shelves.length; i++) w += waiting[shelves[i].item];
-      const base = T.visits[Math.min(shelves.length, T.visits.length - 1)] * (1 + .03 * (S.rep.level - 1)) * (1 + boon('paint')) * (S.lit ? 1.15 : 1);
-      return base / 60 / (1 + Math.max(0, q - 5 * tills.length) * .15 + Math.max(0, w - 3 - shelves.length) * .1);   // a swamped shop draws fewer birds
+      const base = T.visits[Math.min(shelves.length, T.visits.length - 1)] * (1 + .02 * (S.rep.level - 1)) * (1 + boon('paint')) * (S.lit ? 1.1 : 1) * (1 + (T.night - 1) * dark());
+      const word = S.joy.n > 8 ? Math.min(1, .6 + S.joy.score / 125) : 1;       // below 50 out of 100, word gets around and fewer birds come
+      return base * word / 60 / (1 + Math.max(0, q - 5 * tills.length) * .15 + Math.max(0, w - 3 - shelves.length) * .1);   // a swamped shop draws fewer birds
     }
     function runArrivals(dt) {
       const F = S.ferry, r = visitRate();
@@ -785,19 +817,20 @@
           let walk = 0; for (let i = 0; i < S.customers.length; i++) if (S.customers[i]._trip0 !== timers.ferryClock) walk++;
           if (walk < (near ? T.walkInsFerry : T.walkIns) && S.customers.length < BIRD_CAP) {
             newGuest(false); timers.opened++;
-            timers.spawn = timers.opened < 3 ? .35 : rr(.6, 1.4);
+            timers.spawn = timers.opened < 3 ? .6 : rr(.6, 1.4);
           } else timers.spawn = .1;
         }
       }
     }
 
+    const boatload = () => Math.min(T.ferry.most, T.ferry.load + S.rep.level);
     function runFerry(dt) {
       const F = S.ferry, V = T.ferry;
       if (timers.ferryIn < 0 && F.phase === 'away') return;
       if (F.phase === 'away') {
         timers.ferryIn -= dt; F.eta = Math.max(0, timers.ferryIn) + V.move;
         if (timers.ferryIn > 0) return;
-        F.phase = 'arriving'; F.t = 0; F.total = Math.min(14, 6 + 2 * S.rep.level); F.served = 0; timers.spent = 0; timers.ferryClock++;
+        F.phase = 'arriving'; F.t = 0; F.total = boatload(); F.served = 0; timers.spent = 0; timers.ferryClock++;
         emit('ferry', { phase: 'arriving', total: F.total });
       } else if (F.phase === 'arriving') {
         F.t = Math.min(1, F.t + dt / V.move); F.eta = (1 - F.t) * V.move;
@@ -807,7 +840,7 @@
       } else if (F.phase === 'docked') {
         F.left = Math.max(0, F.left - dt);
         if (timers.toLand > 0 && (timers.land -= dt) <= 0 && F.left > 8) {
-          if (newGuest(true)) { timers.toLand--; timers.land = rr(.55, .95); } else timers.land = .4;
+          if (newGuest(true)) { timers.toLand--; timers.land = rr(...V.land); } else timers.land = .4;
         }
         let ashore = 0, busy = 0;
         for (let i = 0; i < S.customers.length; i++) { const c = S.customers[i]; if (c._trip0 !== timers.ferryClock) continue; ashore++; if (c.state === 'queue' || c.state === 'pay' || (c.state === 'leave' && c._out)) busy++; }
@@ -858,7 +891,7 @@
       let coins = 0;
       if (b.kind === 'coins') { coins = nice(Math.max(15, rate() * T.bottle.worth)); addMoney(coins); S.earned += coins; }
       emit('bottle', { phase: 'take', kind: b.kind, coins });
-      if (b.kind !== 'coins') { S.boosts[b.kind] = D.BOOSTS[b.kind].secs; emit('boost', { kind: b.kind, on: true }); }
+      if (b.kind !== 'coins') { S.boosts[b.kind] = D.BOOSTS[b.kind].secs + perk('boost'); emit('boost', { kind: b.kind, on: true }); }
     }
     function runBoosts(dt) {
       for (const k in S.boosts) if (S.boosts[k] > 0 && (S.boosts[k] -= dt) <= 0) { S.boosts[k] = 0; emit('boost', { kind: k, on: false }); }
@@ -930,7 +963,7 @@
     // Pick the errand that does the most good per second of walking and lifting.
     function planJob(h) {
       tally();
-      const cap = crewCap(), pace = T.crew.speed * (1 + boon('crewBoots')); let best = 0, job = null;
+      const cap = crewCap(), pace = T.crew.speed * (1 + boon('crewBoots') + perk('crew')); let best = 0, job = null;
       for (let p = 0; p < D.PRODUCTS.length; p++) {
         const k = D.PRODUCTS[p], b = S.stations[BENCH[k]], d = S.stations[SHELF[k]]; if (!b) continue;
         const w = Math.min(4, waiting[k]), worth = 1 + p * .3;
@@ -971,7 +1004,7 @@
     }
 
     function runHand(h, dt) {
-      const top = T.crew.speed * (1 + boon('crewBoots')) * gust(), j = h._job;
+      const top = T.crew.speed * (1 + boon('crewBoots') + perk('crew')) * gust(), j = h._job;
       steer(h, dt, top); h._t -= dt;
       switch (h._mode) {
         case 'idle':
@@ -1075,18 +1108,19 @@
       if (P.carry.length < P.cap) for (const o of docks) if (o.stock > 1) { const p = standBy(o); let need = 0; for (const b of benches) need = Math.max(need, 1 - b.in / b.capIn); offer(.8 + need * 1.6, o.id, p.x, p.z); }
       A.x = bx; A.z = bz; A.key = key;
     }
-    const milestones = ['serve', 'upgrade', 'stock', 'ferry'];
+    const milestones = ['serve', 'outfit', 'upgrade', 'glad', 'stock', 'ferry'], soon = () => S.money + rate() * 90 + 30;
     function startMilestone() {
       for (let t = 0; t < milestones.length; t++) {
         const kind = milestones[G.n % milestones.length], round = G.n / milestones.length | 0; G.n++;
-        if (kind === 'upgrade' && !Object.keys(D.UPGRADES).some(id => { const u = upgradeInfo(id); return u.open && u.level < u.max && u.cost <= S.money + rate() * 90 + 30; })) continue;
+        if (kind === 'upgrade' && !Object.keys(D.UPGRADES).some(id => { const u = upgradeInfo(id); return u.open && u.level < u.max && u.cost <= soon(); })) continue;
+        if (kind === 'outfit' && !D.OUTFITS.some(o => { const i = outfitInfo(o.id); return i.open && !i.owned && i.cost <= soon(); })) continue;
         if (kind === 'ferry' && (!S.built.dispLamp || S.ferry.phase === 'docked')) continue;
-        const target = kind === 'serve' ? Math.min(200, 25 + round * 20) : kind === 'stock' ? Math.min(300, 40 + round * 30) : 1;
+        const target = kind === 'serve' ? Math.min(100, 15 + round * 10) : kind === 'stock' ? Math.min(150, 25 + round * 15) : kind === 'glad' ? Math.min(50, 10 + round * 5) : 1;
         G.ms = { kind, target, base: msCount(kind) }; return;
       }
     }
-    const msCount = kind => kind === 'serve' ? S.served : kind === 'upgrade' ? stats.upgrades : kind === 'stock' ? (stats.shelved || 0) : stats.ferries;
-    const msText = m => m.kind === 'serve' ? 'Serve ' + m.target + ' birds' : m.kind === 'stock' ? 'Put ' + m.target + ' goods on the shelves' : m.kind === 'upgrade' ? 'Pick an upgrade from the ledger' : 'Look after a whole ferry load';
+    const msCount = kind => kind === 'serve' ? S.served : kind === 'upgrade' ? stats.upgrades : kind === 'outfit' ? stats.outfits : kind === 'glad' ? S.joy.glad : kind === 'stock' ? (stats.shelved || 0) : stats.ferries;
+    const msText = m => m.kind === 'serve' ? 'Serve ' + m.target + ' birds' : m.kind === 'stock' ? 'Put ' + m.target + ' goods on the shelves' : m.kind === 'upgrade' ? 'Pick an upgrade from the ledger' : m.kind === 'outfit' ? 'Buy Pim a new outfit' : m.kind === 'glad' ? 'Send ' + m.target + ' birds home smiling' : 'Look after a whole ferry load';
 
     function setGoal(id, text, have, target, x, z) {
       let g = S.goal;
@@ -1130,7 +1164,7 @@
       const A = G.spot;
       if (G.ms) {
         const m = G.ms, F = S.ferry;
-        if (m.kind === 'ferry') setGoal('ms_ferry', msText(m), F.phase === 'docked' ? F.served : 0, Math.ceil((F.phase === 'docked' || F.phase === 'arriving' ? F.total : Math.min(14, 6 + 2 * S.rep.level)) * T.ferry.share), A.x, A.z);
+        if (m.kind === 'ferry') setGoal('ms_ferry', msText(m), F.phase === 'docked' ? F.served : 0, Math.ceil((F.phase === 'docked' || F.phase === 'arriving' ? F.total : boatload()) * T.ferry.share), A.x, A.z);
         else setGoal('ms_' + m.kind, msText(m), msCount(m.kind) - m.base, m.target, A.x, A.z);
       } else if (cheap) setGoal('pad_' + cheap.id, padText(UNLOCK[cheap.id], false), S.money + cheap.paid, cheap.cost, A.x, A.z);
       else S.goal = null;
@@ -1164,6 +1198,18 @@
       emit('upgrade', { id, level: S.up[id] });
       return true;
     }
+    function outfitInfo(id) {
+      const o = D.OUTFITS.find(o => o.id === id); if (!o) return null;
+      const owned = own(S.outfits, id), isOpen = !o.needs || !!S.built[o.needs];
+      return { id, name: o.name, cost: o.cost, owned, worn: S.outfit === id, open: isOpen, affordable: isOpen && !owned && S.money >= o.cost };
+    }
+    function buyOutfit(id) {
+      const i = outfitInfo(id); if (!i || !i.affordable) return false;
+      S.money -= i.cost; S.outfits[id] = true; stats.outfits++; countPerks(); S.player.cap = pimCap();
+      return dress(i, true);
+    }
+    const wear = id => { const i = outfitInfo(id); return !!i && i.owned && !i.worn && dress(i, false); };
+    function dress(i, bought) { S.outfit = i.id; emit('outfit', { id: i.id, name: i.name, bought }); return true; }
     function applyOffline(seconds) {
       const s = Math.min(num(+seconds, 0), T.offline.cap);
       if (s < T.offline.least || !works('hand') || !works('tiller')) return null;
@@ -1200,7 +1246,8 @@
         rep: { level: S.rep.level, xp: S.rep.xp }, boosts: { pay: S.boosts.pay, feet: S.boosts.feet, bench: S.boosts.bench },
         goals: { i: G.i, n: G.n, pads: G.pads, ms: G.ms ? { kind: G.ms.kind, target: G.ms.target, base: G.ms.base } : null }, stats: Object.assign({}, stats),
         ferryIn: timers.ferryIn < 0 && F.phase === 'away' ? -1 : F.phase === 'away' ? +timers.ferryIn.toFixed(1) : 25, bottleIn: +Math.max(5, timers.bottle).toFixed(1),
-        income: +income.crew.toFixed(3), lit: S.lit,
+        income: +income.crew.toFixed(3), lit: S.lit, outfit: S.outfit, outfits: D.OUTFITS.filter(o => S.outfits[o.id]).map(o => o.id),
+        joy: { score: +S.joy.score.toFixed(1), n: S.joy.n, glad: S.joy.glad, fine: S.joy.fine, fed: S.joy.fed, cross: S.joy.cross },
       };
     }
     function restore(sv) {
@@ -1212,6 +1259,9 @@
         const up = obj(sv.up), needs = {};
         // upgrades first: station sizes depend on them
         for (const id in D.UPGRADES) S.up[id] = own(up, id) ? whole(up[id], 0, D.UPGRADES[id].max, 0) : 0;
+        const kept = Array.isArray(sv.outfits) ? sv.outfits : []; for (const o of D.OUTFITS) if (kept.includes(o.id) && (!o.needs || has[o.needs] === true)) S.outfits[o.id] = true;
+        if (typeof sv.outfit === 'string' && own(S.outfits, sv.outfit)) S.outfit = sv.outfit; countPerks();
+        const J = obj(sv.joy); S.joy.score = clamp(num(J.score, T.joy.start), 0, 100); for (const k of ['n', 'glad', 'fine', 'fed', 'cross']) S.joy[k] = whole(J[k], 0, 1e9, 0);
         for (const u of UN) if (has[u.id] === true && u.needs.every(n => S.built[n])) { applyUnlock(u, true); needs[u.id] = true; }
         for (const id in D.UPGRADES) { const n = D.UPGRADES[id].needs; if (n && !S.built[n]) S.up[id] = 0; }
         S.time = clamp(num(sv.time, 0), 0, 1e9); S.money = whole(sv.money, 0, 1e15, D.START.money);
@@ -1231,13 +1281,13 @@
         const cash = obj(sv.cash);
         for (const s of tills) if (own(cash, s.id)) { const n = whole(cash[s.id], 0, 1e15, 0); if (s.tube) addMoney(n); else pileUp(s, n); }
         const R = obj(sv.rep); S.rep.level = whole(R.level, 1, D.REP.max, 1); S.rep.need = D.REP.need(S.rep.level); S.rep.xp = whole(R.xp, 0, S.rep.level >= D.REP.max ? S.rep.need : S.rep.need - 1, 0);
-        const B = obj(sv.boosts); for (const k in S.boosts) S.boosts[k] = clamp(num(B[k], 0), 0, D.BOOSTS[k].secs);
+        const B = obj(sv.boosts); for (const k in S.boosts) S.boosts[k] = clamp(num(B[k], 0), 0, D.BOOSTS[k].secs + perk('boost'));
         const X = obj(sv.stats); for (const k in X) if (/^[a-z]{2,12}$/.test(k)) stats[k] = whole(X[k], 0, 1e12, 0);
         const g = obj(sv.goals); G.i = whole(g.i, 0, D.GOALS.length, 0); G.n = whole(g.n, 0, 1e6, 0); G.pads = whole(g.pads, 0, 99, 0);
         if (g.ms && milestones.includes(g.ms.kind)) G.ms = { kind: g.ms.kind, target: whole(g.ms.target, 1, 1000, 1), base: Math.min(whole(g.ms.base, 0, 1e12, 0), msCount(g.ms.kind)) };
         S.lit = !!S.built.beacon;
         if (S.built.dispLamp) { timers.ferryIn = clamp(num(sv.ferryIn, 20), 4, T.ferry.gapMax); if (sv.ferryIn < 0) timers.ferryIn = 18; S.ferry.eta = timers.ferryIn + T.ferry.move; }
-        timers.bottle = clamp(num(sv.bottleIn, 40), 5, T.bottle.max); timers.opened = S.served > 0 ? 3 : 0;
+        timers.bottle = clamp(num(sv.bottleIn, 40), 5, T.bottle.max); timers.opened = S.served > 0 ? 99 : 0;
         income.crew = clamp(num(sv.income, 0), 0, 1e9);
         S.player.cap = pimCap(); rebuildFloor();
         const p = obj(sv.player), kinds = Array.isArray(p.carry) ? p.carry.filter(k => typeof k === 'string' && own(ITEMS, k)) : [];
@@ -1251,6 +1301,7 @@
     /* ------------------------------------------------------------ the clock */
     function step(dt, mx, mz) {
       S.time += dt; timers.fuss -= dt;
+      const late = dark() > .5; if (late !== timers.late) { if (timers.late !== undefined) emit('night', { on: late }); timers.late = late; }
       runBoosts(dt); movePim(dt, mx, mz); workPim(dt); runStations(dt); runTills(dt); runGuests(dt); runCrew(dt);
       let n = 0;
       for (let i = 0; i < S.customers.length; i++) mob[n++] = S.customers[i];
@@ -1273,16 +1324,16 @@
     fresh();
     if (opts.save !== undefined && opts.save !== null) restore(opts.save);
     rebuildFloor(); refreshPads(); runGoals(1);
-    if (S.served > 0) for (let i = Math.min(7, 2 + shelves.length); i > 0 && shelves.length; i--) {   // a resumed game has birds on their way already
+    if (S.served > 0) for (let i = Math.min(4, 1 + (shelves.length + 1 >> 1)); i > 0 && shelves.length; i--) {   // a resumed game has birds on their way already
       const c = newGuest(false); c.x = rr(D.SHORE.x + 1, -11); visitShelf(c);
     }
 
     return {
-      state: S, update, on, upgradeInfo, buyUpgrade, shiftInfo, buyShift, serialize, applyOffline,
+      state: S, update, on, upgradeInfo, buyUpgrade, shiftInfo, buyShift, outfitInfo, buyOutfit, wear, serialize, applyOffline,
       pay(n) { S.money = Math.max(0, S.money + Math.floor(num(+n, 0))); },
       // for tests and tools only
       debug: {
-        T, stats, rate, waiting, visitRate,
+        T, stats, rate, waiting, visitRate, dark,
         route(ax, az, bx, bz) { const p = [], n = route(ax, az, bx, bz, p, 0), o = []; for (let i = 0; i < n; i++) o.push({ x: p[i * 2], z: p[i * 2 + 1] }); return o; },
         walkable: (x, z, r, west) => roomy(x, z, r, west),
       },
