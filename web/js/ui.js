@@ -1,5 +1,5 @@
-/* Salt & Solder: title, HUD, ledger, post and cards. Reads sim.state, listens to sim events, writes the DOM only when a value changes.
-   Contract: SS.createUI({sim, audio, project, settings, hooks}) -> { ready, update, float, toast, postcard, offline, finale, pointer, started, busy } */
+/* Salt & Solder: title, HUD, ledger, wardrobe, post and cards. Reads sim.state, listens to sim events, writes the DOM only when a value changes.
+   Contract: SS.createUI({sim, audio, project, portrait, settings, hooks}) -> { ready, update, float, toast, postcard, offline, finale, pointer, pause, openLedger, openJoy, started, busy } */
 (function () {
   const SS = globalThis.SS = globalThis.SS || {}, D = SS.data;
   const icon = (name, cls = '') => `<span class="ic ${cls}" aria-hidden="true">${SS.icons.svg(name)}</span>`;
@@ -40,7 +40,7 @@
     <g transform="translate(436 156) scale(.9)"><path d="M26-6h9v18h-9z" fill="#dc4430"/><rect x="6" y="10" width="38" height="16" rx="3" fill="#cf9660"/><path d="M12 15h6v6h-6zM24 15h6v6h-6zM35 15h5v6h-5z" fill="#f5b935"/><path d="M-6 26h64l-9 20H4z" fill="#dc4430"/></g>
     ${scallops(204, 40, 15, 226, '#17808c', -10)}${scallops(216, 40, 15, 226, '#0d5566', -28)}</svg>`;
 
-  SS.createUI = function ({ sim, audio, project, settings = {}, hooks = {} }) {
+  SS.createUI = function ({ sim, audio, project, portrait = () => {}, settings = {}, hooks = {} }) {
     const root = document.getElementById('ui'), title = document.getElementById('title');
     const calm = globalThis.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
     const sfx = n => { try { audio && audio.sfx && audio.sfx(n); } catch (e) { /* sound is optional */ } };
@@ -53,14 +53,14 @@
     const S = () => sim.state;
     let keys = false; addEventListener('keydown', () => { keys = true; }, true); addEventListener('pointerdown', () => { keys = false; }, true);
     const focus = n => { if (n && keys) n.focus({ preventScroll: true }); };
-    root.style.setProperty('--coin', `url("${SS.icons.url('coin')}")`);
+    for (const k of ['coin', 'glad']) root.style.setProperty('--' + k, `url("${SS.icons.url(k)}")`);
 
     // ---------- HUD ----------
     const hud = make(`<div class="hud out" hidden>
       <div class="purse"><div class="board coins" role="group" aria-label="Coins">${icon('coin')}<b>0</b></div>
-        <div class="rep" role="group" aria-label="Reputation"><span class="star" aria-hidden="true"><svg viewBox="0 0 34 34"><g stroke-width="5" stroke-linejoin="round"><path d="M17 6.5l3.6 7.6 8.4 1.1-6.2 5.8 1.6 8.3-7.4-4-7.4 4 1.6-8.3-6.2-5.8 8.4-1.1z" fill="#0a4553" stroke="#0a4553"/><path d="M17 4.5l3.6 7.6 8.4 1.1-6.2 5.8 1.6 8.3-7.4-4-7.4 4 1.6-8.3-6.2-5.8 8.4-1.1z" fill="#9fdabf" stroke="#9fdabf"/></g></svg><b>1</b></span><span class="bar"><i></i></span></div></div>
-      <div class="btns"><button class="hud-btn" type="button" data-act="ledger" aria-label="Ledger: upgrades and letters" aria-expanded="false">${icon('ledger')}<span class="badge" hidden>0</span></button><button class="hud-btn" type="button" data-act="pause" aria-label="Pause and settings">${icon('pause', 'ic-s')}</button></div>
-      <div class="board goal" hidden>${icon('star')}${icon('tick', 'tick')}<span class="txt"></span><b></b></div>
+        <div class="rep" role="group" aria-label="Reputation"><span class="star" aria-hidden="true"><svg viewBox="0 0 34 34"><g stroke-width="5" stroke-linejoin="round"><path d="M17 6.5l3.6 7.6 8.4 1.1-6.2 5.8 1.6 8.3-7.4-4-7.4 4 1.6-8.3-6.2-5.8 8.4-1.1z" fill="#0a4553" stroke="#0a4553"/><path d="M17 4.5l3.6 7.6 8.4 1.1-6.2 5.8 1.6 8.3-7.4-4-7.4 4 1.6-8.3-6.2-5.8 8.4-1.1z" fill="#9fdabf" stroke="#9fdabf"/></g></svg><b>1</b></span><span class="bar"><i></i></span></div><button class="joy" type="button" data-act="joy" hidden>${icon('glad')}<b></b></button></div>
+      <div class="btns"><button class="hud-btn" type="button" data-act="outfits" title="Outfits (O)" aria-expanded="false">${icon('outfit')}<span class="word">Outfits</span><span class="badge" hidden>0</span></button><button class="hud-btn" type="button" data-act="ledger" title="Upgrades (U)" aria-expanded="false">${icon('ledger')}<span class="word">Upgrades</span><span class="badge" hidden>0</span></button><button class="hud-btn stop" type="button" data-act="pause" title="Pause (P)" aria-label="Pause and settings">${icon('pause')}<span class="word">Pause</span></button></div>
+      <div class="board goal" hidden>${icon('star')}${icon('tick', 'tick')}<span class="txt"></span><b></b><span class="go">${ARROW}</span></div>
       <div class="board ferry" hidden>${icon('ferry')}<span><span class="txt"></span><span class="bar"><i></i></span></span><span class="won">${icon('coin')}<span></span></span>${FLAGS}</div>
       <div class="boosts"></div>
       <div class="toasts" role="status" aria-live="polite"></div>
@@ -69,7 +69,7 @@
     const floats = make('<div class="floats" aria-hidden="true"></div>'), pointer = make(`<div class="pointer" aria-hidden="true" hidden><div class="turn">${icon('arrow')}</div></div>`);
     root.append(floats, pointer, hud);
     const q = (s, r = hud) => r.querySelector(s);
-    const el = { coins: q('.coins'), num: q('.coins b'), rep: q('.rep'), star: q('.rep .star'), lvl: q('.rep .star b'), xp: q('.rep .bar i'), goal: q('.goal'), goalIc: q('.goal .ic'), goalTx: q('.goal .txt'), goalN: q('.goal b'), ferry: q('.ferry'), ferryTx: q('.ferry .txt'), ferryBar: q('.ferry .bar'), ferryFill: q('.ferry .bar i'), ferryWon: q('.ferry .won > span:last-child'), boosts: q('.boosts'), toasts: q('.toasts'), carry: q('.carry'), kinds: q('.kinds'), of: q('.carry .of'), book: q('[data-act=ledger]'), dot: q('.badge'), pause: q('[data-act=pause]') };
+    const el = { coins: q('.coins'), num: q('.coins b'), rep: q('.rep'), star: q('.rep .star'), lvl: q('.rep .star b'), xp: q('.rep .bar i'), goal: q('.goal'), goalIc: q('.goal .ic'), goalTx: q('.goal .txt'), goalN: q('.goal b'), ferry: q('.ferry'), ferryTx: q('.ferry .txt'), ferryBar: q('.ferry .bar'), ferryFill: q('.ferry .bar i'), ferryWon: q('.ferry .won > span:last-child'), boosts: q('.boosts'), toasts: q('.toasts'), carry: q('.carry'), kinds: q('.kinds'), of: q('.carry .of'), joy: q('.joy'), joyIc: q('.joy .ic'), joyTx: q('.joy b'), outfits: q('[data-act=outfits]'), book: q('[data-act=ledger]'), pause: q('[data-act=pause]') };
 
     // money
     let shown = S().money, target = shown, popT = 0;
@@ -85,8 +85,16 @@
     let xpK = -1;
     const reputation = () => { const r = S().rep, k = r.need > 0 && isFinite(r.need) ? Math.min(1, r.xp / r.need) : 1; text(el.lvl, String(r.level)); if (k !== xpK) { xpK = k; el.xp.style.transform = `translateX(${((k - 1) * 100).toFixed(1)}%)`; el.rep.title = `Reputation ${r.level}`; } };
 
+    // how customers feel about the shop: a face and a score beside the star, once the first of them has had their say
+    const MOODS = D.MOODS.map(m => m.id), feeling = pc => D.MOODS.find(m => pc >= m.from * 100), percent = () => Math.round(S().joy.score); let joyPc = -1, joyMood = '';
+    const joy = () => {
+      const on = S().joy.n > 0, pc = on ? percent() : -1; if (pc === joyPc) return; joyPc = pc; show(el.joy, on); if (!on) return; const m = feeling(pc);
+      if (m.id !== joyMood) { joyMood = m.id; el.joyIc.innerHTML = SS.icons.svg(m.id); for (const k of MOODS) flag(el.joy, k, k === m.id); } text(el.joyTx, pc + '%'); el.joy.setAttribute('aria-label', `Happy customers: ${pc}%, ${m.name.toLowerCase()}`);
+    };
+
     // goal line
-    const STEP = { pickup: 'salvage', drop: 'bench', stock: 'radio', serve: 'till', cash: 'coin' }, MILE = { serve: 'bag', stock: 'shelf', upgrade: 'ledger', ferry: 'ferry' };
+    const STEP = { pickup: 'salvage', drop: 'bench', stock: 'radio', serve: 'till', cash: 'coin' }, MILE = { serve: 'bag', stock: 'shelf', upgrade: 'ledger', ferry: 'ferry', outfit: 'outfit', glad: 'glad' };
+    const LEADS = { ms_outfit: 'pim', ms_upgrade: 'more', ms_glad: 'joy' }; // goals that open a page when tapped
     const padIcon = id => { const u = D.UNLOCKS.find(u => u.id === id), s = D.STATIONS[id]; return !u ? 'star' : u.kind === 'hire' && S().built[id] ? 'recall' : u.kind !== 'station' ? u.kind : s.item || (s.type === 'dock' ? 'tide' : 'quickTill'); }; // same picture as the pad on the deck
     const goalIcon = g => { if (g.icon) return g.icon; const own = D.GOALS.find(x => x.id === g.id); if (own) return own.type === 'build' ? padIcon(own.what) : STEP[own.type] || 'star'; const [, a, b] = /^([a-z]+)_(.+)$/.exec(g.id || '') || []; return a === 'pad' ? padIcon(b) : a === 'ms' ? MILE[b] || 'star' : 'star'; };
     let goalId = null, goalHold = 0;
@@ -94,11 +102,13 @@
       if (goalHold > 0 && (goalHold -= dt) > 0) return;
       const g = S().goal, id = g ? g.id + '|' + g.text : null;
       if (id !== goalId) {
-        goalId = id; flag(el.goal, 'done', false); show(el.goal, !!g); if (!g) return;
+        goalId = id; flag(el.goal, 'done', false); show(el.goal, !!g); goalTap(g && LEADS[g.id]); if (!g) return;
         el.goalIc.innerHTML = SS.icons.svg(goalIcon(g)); text(el.goalTx, g.text); if (!calm.matches && el.goal.animate) el.goal.animate([{ opacity: 0, transform: 'translateY(-10px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.9,.3,1.2)' });
       }
       if (g) { const n = g.target > 1 && g.have < g.target; show(el.goalN, n); if (n) text(el.goalN, fmt(g.have) + '/' + fmt(g.target)); }
     };
+
+    const goalTap = to => { to = to || ''; if (el.goal._to === to) return; el.goal._to = to; flag(el.goal, 'tap', to); if (to) { el.goal.setAttribute('role', 'button'); el.goal.tabIndex = 0; } else { el.goal.removeAttribute('role'); el.goal.removeAttribute('tabindex'); } };
 
     // ferry plate
     let ferryMax = 1, ferryBar = -1, bonusT = 0;
@@ -130,11 +140,16 @@
     // ---------- toasts ----------
     const toasts = [];
     const drop = o => { const i = toasts.indexOf(o); if (i < 0) return; toasts.splice(i, 1); o.n.classList.add('bye'); setTimeout(() => o.n.remove(), calm.matches ? 0 : 210); };
-    const toast = (msg, ic) => {
+    const toast = (msg, ic, chat) => { // chat: only small talk, which makes way for news
       const twin = toasts.find(o => o.msg === msg); if (twin) { twin.t = 3.4; return; }
-      while (toasts.length >= 2) { const o = toasts.shift(); o.n.remove(); }
-      const o = { msg, t: 3.2 + Math.min(2, msg.length / 40), n: make(`<div class="toast">${ic ? icon(ic) : ''}<span>${esc(msg)}</span></div>`) }; toasts.push(o); el.toasts.append(o.n);
+      for (const o of toasts.slice()) if (o.chat) drop(o); while (toasts.length >= 2) { const o = toasts.shift(); o.n.remove(); }
+      const o = { msg, chat, t: 3.2 + Math.min(2, msg.length / 40), n: make(`<div class="toast">${ic ? icon(ic) : ''}<span>${esc(msg)}</span></div>`) }; toasts.push(o); el.toasts.append(o.n);
     };
+
+    // somebody who leaves fed up or cross says why, once a minute at most, and only while nothing else is being said
+    const MOAN = { shelf: 'They waited too long for the %s.', gone: 'The %s had run out.', none: 'No %s on the shelf.', line: 'The line was too slow.', left: 'They gave up waiting in line.' };
+    const goods = (s, item) => s.replace('%s', item ? D.ITEMS[item].plural : 'goods'); let moan = null, moanAt = -99;
+    const grumbles = dt => { if (!moan || open || book) return; if ((moan.t -= dt) <= 0) moan = null; else if (!toasts.length) { moanAt = S().time; toast(moan.msg, moan.ic, true); moan = null; } };
 
     // ---------- rising labels ----------
     const pool = Array.from({ length: 24 }, () => { const n = make('<div class="float"><span></span></div>'); floats.append(n); return { n, s: n.firstElementChild, x: 0, y: 0, z: 0, t: 0, a: null, cls: '' }; }); let next = 0;
@@ -159,7 +174,7 @@
     // ---------- arrow to an off-screen goal ----------
     let hudH = 120, px = null, py = 0, pa = 0; const turn = pointer.firstElementChild, purse = q('.purse');
     const measure = () => { if (!hud.hidden) hudH = Math.max(...[purse, el.goal, el.ferry].map(n => n.offsetTop + n.offsetHeight)); }; // layout only, so running animations do not matter
-    if (globalThis.ResizeObserver) { const ro = new ResizeObserver(measure); ro.observe(el.goal); ro.observe(el.ferry); ro.observe(root); }
+    if (globalThis.ResizeObserver) { const ro = new ResizeObserver(measure); for (const n of [el.goal, el.ferry, purse, root]) ro.observe(n); }
     const point = p => {
       if (!p || book) { if (px !== null) { px = null; pointer.hidden = true; } return; }
       const W = root.clientWidth, H = root.clientHeight; let x = Math.max(38, Math.min(W - 38, p.x)), y = Math.max(hudH + 44, Math.min(H - 44, p.y)); if (carried && y > H - 116 && Math.abs(x - W / 2) < 150) y = H - 116;
@@ -168,13 +183,13 @@
     };
 
     // ---------- ledger ----------
-    const TABS = [['pim', 'Pim', 'pim'], ['shop', 'Shop', 'shop'], ['crew', 'Crew', 'crew'], ['post', 'Letters', 'letters']];
-    const ids = Object.keys(D.UPGRADES), rows = {}, counts = { pim: 0, shop: 0, crew: 0 }; let book = null, tab = 'pim', bookT = 0, letterKey = '';
+    const TABS = [['pim', 'Pim', 'pim', 'Wardrobe'], ['shop', 'Shop', 'shop', 'Upgrades'], ['crew', 'Crew', 'crew', 'The crew'], ['post', 'Letters', 'letters', 'Letters']];
+    const ids = Object.keys(D.UPGRADES), rows = {}; let book = null, tab = 'shop', page = 'shop', bookT = 0, letterKey = '', opener = null; // page: the last one that was not Pim's
     const needs = id => { const n = D.UPGRADES[id].needs, u = n && D.UNLOCKS.find(u => u.id === n); return u ? u.name + ' first' : 'Not yet'; };
     const makeRow = id => {
-      const u = D.UPGRADES[id], n = make(`<div class="up"><span class="tile">${icon(id)}</span><div class="what"><div class="name"><b>${u.name}</b><span class="pips" role="img">${'<i></i>'.repeat(u.max)}</span></div><div class="desc">${u.desc}</div><div class="to"><span></span>${ARROW}<em></em></div></div>
+      const u = D.UPGRADES[id], n = make(`<div class="up"><span class="tile">${icon(id)}</span><div class="what"><div class="name"><b>${u.name}</b><span class="pips" role="img">${'<i></i>'.repeat(u.max)}</span></div><div class="desc">${u.desc}</div><div class="to"><span></span>${ARROW}<em></em></div>${D.GEAR[id] ? '<div class="gear"></div>' : ''}</div>
         <div class="side"><button class="buy" type="button"><span class="price">${icon('coin')}<span></span></span><small></small></button><span class="note"></span></div></div>`);
-      const r = { n, key: '', lv: -1, buy: n.querySelector('.buy'), price: n.querySelector('.price > span:last-child'), short: n.querySelector('small'), note: n.querySelector('.note'), pips: n.querySelector('.pips'), now: n.querySelector('.to > span'), arrow: n.querySelector('.to svg'), next: n.querySelector('.to em') };
+      const r = { n, key: '', lv: -1, buy: n.querySelector('.buy'), price: n.querySelector('.price > span:last-child'), short: n.querySelector('small'), note: n.querySelector('.note'), pips: n.querySelector('.pips'), now: n.querySelector('.to > span'), arrow: n.querySelector('.to svg'), next: n.querySelector('.to em'), gear: n.querySelector('.gear') };
       holdable(r.buy, () => { if (!sim.buyUpgrade(id)) return false; sfx('tap'); refresh(); return true; }); return rows[id] = r;
     };
     function holdable(b, act) { // tap once, or hold to keep buying
@@ -185,13 +200,14 @@
       b.addEventListener('click', () => { if (held) { held = false; return; } if (!act()) no(b); });
     }
     const no = n => { if (!calm.matches && n.animate) n.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(0)' }], { duration: 220 }); };
+    const gearLine = (id, level) => { const g = D.GEAR[id], i = D.gear(id, level), more = g.names[i + 1]; return more ? `${g.names[i]} now. ${more} from level ${g.from[i + 1]}.` : `${g.names[i]}, as good as they get.`; }; // Pim's own two upgrades can be seen on Pim
     const drawRow = (id, i, cash) => {
       const r = rows[id] || makeRow(id), top = i.level >= i.max, state = top ? 'max' : !i.open ? 'locked' : i.affordable ? 'go' : 'short', gap = state === 'short' ? fmt(Math.ceil(i.cost - cash)) : '', key = state + '|' + i.level + '|' + i.cost + '|' + gap;
       if (key === r.key) return; r.key = key; flag(r.n, 'max', top); flag(r.n, 'locked', state === 'locked');
       text(r.price, fmt(i.cost)); text(r.short, gap + ' to go'); r.buy.setAttribute('aria-disabled', String(state !== 'go')); r.buy.setAttribute('aria-label', `${D.UPGRADES[id].name}, ${fmt(i.cost)} coins${gap ? ', ' + gap + ' to go' : ''}`);
       if (state === 'locked') r.note.innerHTML = icon('lock') + `<span>${esc(needs(id))}</span>`; if (top) r.note.innerHTML = icon('tick') + '<span>Finished</span>';
       text(r.now, String(i.now ?? '')); text(r.next, top ? '' : String(i.next ?? '')); r.arrow.style.display = top || !i.next ? 'none' : '';
-      if (r.lv !== i.level) { const grew = r.lv >= 0 && i.level > r.lv; r.lv = i.level; r.pips.setAttribute('aria-label', `Level ${i.level} of ${i.max}`); [...r.pips.children].forEach((p, k) => p.classList.toggle('on', k < i.level)); if (grew) { pop(r.pips.children[i.level - 1], 1.9, 320); pop(r.n.querySelector('.tile'), 1.12); } }
+      if (r.lv !== i.level) { const grew = r.lv >= 0 && i.level > r.lv; r.lv = i.level; if (r.gear) text(r.gear, gearLine(id, i.level)); r.pips.setAttribute('aria-label', `Level ${i.level} of ${i.max}`); [...r.pips.children].forEach((p, k) => p.classList.toggle('on', k < i.level)); if (grew) { pop(r.pips.children[i.level - 1], 1.9, 320); pop(r.n.querySelector('.tile'), 1.12); } }
     };
     // One row for everybody who has been hired: how long they are staying, and a button for another shift.
     const crewIds = D.UNLOCKS.filter(u => u.kind === 'hire').map(u => u.id), mates = {};
@@ -207,36 +223,95 @@
       text(r.what, state === 'short' ? fmt(Math.ceil(i.cost - cash)) + ' to go' : i.on ? '+' + Math.round(i.len / 60) + ' min' : 'Call back'); r.buy.setAttribute('aria-disabled', String(state === 'short'));
       r.buy.setAttribute('aria-label', `${i.on ? 'Another shift for' : 'Call back'} ${i.name}, ${Math.round(i.len / 60)} minutes for ${fmt(i.cost)} coins`); r.bars.forEach((b, k) => { b.style.setProperty('--k', (Math.max(0, Math.min(1, i.left / i.len - k)) * 100).toFixed(1) + '%'); });
     };
+    // Pim's wardrobe, the first page. The stage shows what Pim wears, or an outfit being tried on. The pictures come from the view, see portrait() there.
+    const GOOD = { speed: 'feet', tide: 'tide', carry: 'pack', crew: 'crewBoots', boost: 'bottle', help: 'bench', tips: 'pay', patience: 'clock' }, STROLL = .5; // a picture for what an outfit is good for; how fast Pim turns
+    const fits = {}; let closet = null, tried = null, turned = .5, whirl = STROLL, drag = null, booted = -1, stageKey = '', sitter = null;
+    const pimIn = outfit => { const up = S().up; return { ...D.PLAYER, tint: 0, role: 'player', outfit, boots: D.gear('boots', up.boots || 0), pack: D.gear('pack', up.pack || 0) }; };
+    const makeCloset = () => {
+      const n = make(`<div class="closet"><div class="show"><div class="stage"><canvas class="pic" role="img"></canvas></div>
+        <div class="about"><div aria-live="polite"><h3></h3><p class="desc"></p><p class="good"></p></div><button class="buy act" type="button"></button></div></div>
+        <div class="rack"><div class="fits" role="group" aria-label="Outfits to try on">${D.OUTFITS.map(o => `<button class="fit" type="button" data-fit="${o.id}"><canvas class="pic" width="${o.id === 'keeper' ? 328 : 144}" height="144"></canvas><span class="cap"></span></button>`).join('')}</div>
+        <p class="keep">Every outfit you own keeps helping, whichever one Pim wears.</p></div></div>`);
+      const cv = q('.stage canvas', n), c = closet = { n, cv, stage: q('.stage', n), rack: q('.rack', n), name: q('h3', n), desc: q('.desc', n), good: q('.good', n), act: q('.act', n), key: '' };
+      for (const b of n.querySelectorAll('.fit')) fits[b.dataset.fit] = { b, cv: q('canvas', b), cap: q('.cap', b), key: '' };
+      c.act.addEventListener('click', () => {
+        const id = tried || S().outfit, i = sim.outfitInfo(id); if (i.worn) return; if (!(i.owned ? sim.wear(id) : sim.buyOutfit(id))) return no(c.act);
+        tried = null; if (i.owned) sfx('tap'); else cheer(c.stage); pop(c.stage, i.owned ? 1.025 : 1.05, 340); refresh();
+      });
+      cv.addEventListener('pointerdown', e => { if (e.button) return; drag = { id: e.pointerId, x: e.clientX, by: 0 }; try { cv.setPointerCapture(e.pointerId); } catch { /* already gone */ } });
+      cv.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) { drag.by += (e.clientX - drag.x) * .0125; drag.x = e.clientX; } });
+      for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(k, () => { drag = null; });
+      return c;
+    };
+    const cheer = box => { // paper confetti over the stage
+      if (calm.matches || !box.animate) return; const hues = ['#dc4430', '#f5b935', '#4fb5b0', '#f58a70', '#fffdf7', '#9fdabf'];
+      for (let i = 0; i < 26; i++) { const b = document.createElement('i'), a = Math.random() * Math.PI * 2, r = 50 + Math.random() * 80, x = Math.cos(a) * r, y = Math.sin(a) * r * .8 - 34, t = Math.random() * 540; b.className = 'bit'; b.style.background = hues[i % hues.length]; box.append(b);
+        b.animate([{ transform: 'translate(0, 0) rotate(0) scale(.4)' }, { transform: `translate(${x}px, ${y}px) rotate(${t}deg) scale(1)`, offset: .4, easing: 'ease-in' }, { transform: `translate(${x * 1.15}px, ${y + 96}px) rotate(${t * 1.7}deg) scale(.9)`, opacity: 0 }], { duration: 900 + Math.random() * 500, easing: 'cubic-bezier(.1,.7,.3,1)' }).onfinish = () => b.remove(); }
+    };
+    const crisp = cv => { const r = Math.min(2, globalThis.devicePixelRatio || 1), w = Math.round(cv.clientWidth * r), h = Math.round(cv.clientHeight * r); if (w && h && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; stageKey = ''; } };
+    const FIT = { worn: icon('tick') + '<span>On</span>', owned: '<span>Yours</span>', gift: '<span>A gift</span>', locked: icon('lock') + '<span>Locked</span>' }, ACT = { worn: icon('tick') + '<span>Wearing it</span>', wear: '<span>Wear</span>', locked: icon('lock') + '<span>Opens when the light is on</span>' };
+    const priced = n => `<span class="price">${icon('coin')}<span>${fmt(n)}</span></span>`;
+    const drawCloset = cash => {
+      const st = S(), c = closet, id = tried || st.outfit, o = D.OUTFITS.find(o => o.id === id), boots = D.gear('boots', st.up.boots || 0);
+      for (const o of D.OUTFITS) {
+        const i = sim.outfitInfo(o.id), f = fits[o.id], is = i.worn ? 'worn' : i.owned ? 'owned' : !i.open ? 'locked' : !i.cost ? 'gift' : i.affordable ? 'go' : 'short', on = o.id === id, key = is + on; if (key === f.key) continue; f.key = key;
+        f.b.className = 'fit ' + is; f.b.setAttribute('aria-pressed', String(on)); f.cap.innerHTML = FIT[is] || priced(o.cost);
+        f.b.setAttribute('aria-label', `${o.name}, ${is === 'worn' ? 'Pim is wearing it' : is === 'owned' ? 'yours' : is === 'locked' ? 'opens when the light is on' : is === 'gift' ? 'a gift' : fmt(o.cost) + ' coins'}`);
+      }
+      if (boots !== booted) { booted = boots; for (const o of D.OUTFITS) portrait(fits[o.id].cv, { ...pimIn(o.id), pack: 0 }, { turn: .5, zoom: 1.5 }); } // the small pictures leave out the pack and stay until Pim gets other boots
+      const i = sim.outfitInfo(id), is = i.worn ? 'worn' : i.owned || (i.affordable && !i.cost) ? 'wear' : !i.open ? 'locked' : i.affordable ? 'go' : 'short', gap = is === 'short' ? fmt(Math.ceil(i.cost - cash)) : '', key = [id, is, gap].join('|'); crisp(c.cv); if (key === c.key) return; c.key = key;
+      text(c.name, o.name); text(c.desc, o.desc); c.good.innerHTML = icon(o.perk ? GOOD[o.perk.id] : 'heart') + `<span>${esc(o.note)}</span>`; c.cv.dataset.outfit = id; c.cv.setAttribute('aria-label', `Pim in ${/gear$/.test(o.name) ? o.name : `the ${o.name.toLowerCase()} outfit`}`);
+      c.act.className = 'buy act ' + is; c.act.innerHTML = is === 'go' ? '<span>Buy</span>' + priced(o.cost) : is === 'short' ? priced(o.cost) + `<small>${gap} to go</small>` : ACT[is]; c.act.setAttribute('aria-disabled', String(is !== 'go' && is !== 'wear'));
+      c.act.setAttribute('aria-label', is === 'worn' ? `Wearing it: ${o.name}` : is === 'wear' ? `Wear ${o.name}` : is === 'locked' ? `${o.name} opens when the light is on` : `Buy ${o.name}, ${fmt(o.cost)} coins${gap ? `, ${gap} to go` : ''}`);
+    };
+    // Pim turns slowly on the stage, follows a finger, and stands still for people who prefer that.
+    const pose = dt => {
+      if (!book || tab !== 'pim' || open || !closet.cv.width) return; const id = closet.cv.dataset.outfit, slow = calm.matches ? 0 : STROLL;
+      if (drag) { const v = drag.by / Math.max(dt, .008); whirl += (Math.max(-9, Math.min(9, v)) - whirl) * .35; turned += drag.by; drag.by = 0; } else { whirl = calm.matches ? 0 : whirl + (slow - whirl) * Math.min(1, dt * 1.7); turned += whirl * dt; }
+      const cv = closet.cv, up = S().up, key = [id, up.boots, up.pack].join(); if (key !== stageKey) { stageKey = key; sitter = pimIn(id); } else if (calm.matches && sitter.at === turned) return; sitter.at = turned;
+      portrait(cv, sitter, { turn: turned, zoom: Math.min(1.25, 1.5 * cv.width / cv.height), live: !calm.matches }); // a full pack has to fit as well
+    };
     const letters = () => { const st = S(), L = Object.keys(D.POSTCARDS).filter(k => k === 'finale' ? st.lit : +k <= st.rep.level); return L.sort((a, b) => (b === 'finale' ? 99 : +b) - (a === 'finale' ? 99 : +a)); };
     const drawLetters = () => {
       const L = letters(), key = L.join(); if (key === letterKey) return; letterKey = key; const list = q('.list', book);
       list.replaceChildren(L.length ? make(`<div class="letters">${L.map(k => { const p = D.POSTCARDS[k]; return `<button class="letter" type="button" data-letter="${k}"><span class="mini">${stamp(p.from)}</span><b>${esc(p.from)}</b><span>${esc(p.text)}</span></button>`; }).join('')}</div>`) : make('<p class="empty">No post yet. Keep the birds happy and word will get round.</p>'));
     };
+    const count = (b, n, name, what) => { if (n === b._n) return; const dot = q('.badge', b); show(dot, n > 0); text(dot, String(n)); if (n > (b._n || 0)) pop(dot, 1.4, 320); b._n = n; b.setAttribute('aria-label', `${name}: ${n ? `${n} thing${n === 1 ? '' : 's'} you can afford` : what}`); };
     const refresh = () => {
-      const st = S(), sum = { pim: 0, shop: 0, crew: 0 }; for (const id of ids) { const i = sim.upgradeInfo(id), who = D.UPGRADES[id].who; if (i.affordable) sum[who]++; if (book && who === tab) drawRow(id, i, st.money); }
+      const st = S(), sum = { pim: 0, shop: 0, crew: 0 }; for (const o of D.OUTFITS) if (sim.outfitInfo(o.id).affordable) sum.pim++; if (book && tab === 'pim') drawCloset(st.money);
+      for (const id of ids) { const i = sim.upgradeInfo(id), who = D.UPGRADES[id].who; if (i.affordable) sum[who]++; if (book && who === tab) drawRow(id, i, st.money); }
       for (const id of crewIds) { const i = sim.shiftInfo(id); if (!i) continue; if (!i.on && i.affordable) sum.crew++; if (book && tab === 'crew') drawMate(id, i, st.money); }
-      const all = sum.pim + sum.shop + sum.crew; if (all !== counts.all) { if (all > (counts.all || 0)) pop(el.dot, 1.4, 320); counts.all = all; show(el.dot, all > 0); text(el.dot, String(all)); el.book.setAttribute('aria-label', all ? `Ledger: ${all} thing${all === 1 ? '' : 's'} you can afford` : 'Ledger: upgrades, crew and letters'); }
-      if (book) { for (const k in sum) { const b = q(`[data-tab=${k}] .badge`, book); show(b, sum[k] > 0); text(b, String(sum[k])); } if (tab === 'post') drawLetters(); }
+      count(el.outfits, sum.pim, 'Outfits', 'what Pim wears'); count(el.book, sum.shop + sum.crew, 'Upgrades', 'shop, crew and letters');
+      if (book) { text(q('.have b', book), fmt(st.money)); for (const k in sum) { const b = q(`[data-tab=${k}] .badge`, book); show(b, sum[k] > 0); text(b, String(sum[k])); } if (tab === 'post') drawLetters(); }
     };
-    const pickTab = k => { tab = k; letterKey = ''; for (const b of book.querySelectorAll('.tab')) b.setAttribute('aria-selected', String(b.dataset.tab === k)); const list = q('.list', book); list.scrollTop = 0; if (k !== 'post') list.replaceChildren(...(k === 'crew' ? crewIds.filter(id => sim.shiftInfo(id)).map(id => (mates[id] || makeMate(id)).n) : []), ...ids.filter(id => D.UPGRADES[id].who === k).map(id => (rows[id] || makeRow(id)).n)); refresh(); };
+    const pickTab = k => {
+      tab = k; if (k !== 'pim') page = k; tried = null; letterKey = ''; const [, , , head] = TABS.find(t => t[0] === k), list = q('.list', book), mine = ids.filter(id => D.UPGRADES[id].who === k).map(id => (rows[id] || makeRow(id)).n); text(q('h2', book), head); book.setAttribute('aria-label', head); list.setAttribute('aria-label', head);
+      for (const b of book.querySelectorAll('.tab')) b.setAttribute('aria-selected', String(b.dataset.tab === k)); el.outfits.setAttribute('aria-expanded', String(k === 'pim')); el.book.setAttribute('aria-expanded', String(k !== 'pim'));
+      if (k === 'pim') { const c = closet || makeCloset(); c.rack.append(...mine); list.replaceChildren(c.n); whirl = STROLL; turned = .5; } else if (k !== 'post') list.replaceChildren(...(k === 'crew' ? crewIds.filter(id => sim.shiftInfo(id)).map(id => (mates[id] || makeMate(id)).n) : []), ...mine);
+      list.scrollTop = 0; refresh();
+    };
     let veil = null;
-    const openLedger = () => { // a card in the middle of the screen; the shop waits while you read it
-      if (book || open || !ui.started) return; sfx('open'); veil = make('<div class="veil"></div>'); veil.addEventListener('click', () => closeLedger()); root.insertBefore(veil, hud); hold(true);
-      book = make(`<aside class="ledger" role="dialog" aria-modal="true" aria-label="Ledger"><div class="panel-head"><h2>Ledger</h2><button class="x" type="button" data-act="shut" aria-label="Close the ledger">${icon('close')}</button></div>
-        <div class="tabs" role="tablist" aria-label="Ledger pages">${TABS.map(([k, n, i]) => `<button class="tab" type="button" role="tab" data-tab="${k}" aria-selected="false">${icon(i)}<span>${n}</span>${k === 'post' ? '' : '<span class="badge" hidden></span>'}</button>`).join('')}</div><div class="list" role="tabpanel" aria-label="Ledger page"></div></aside>`);
-      book.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.act === 'shut') closeLedger(); else if (b.dataset.tab) { if (b.dataset.tab !== tab) sfx('tap'); pickTab(b.dataset.tab); } else if (b.dataset.letter) { sfx('open'); card(postNode(D.POSTCARDS[b.dataset.letter], true)); } });
-      root.append(book); hud.classList.add('open'); el.book.setAttribute('aria-expanded', 'true'); pickTab(tab);
+    const openLedger = (k = page) => { // a card in the middle of the screen; the shop waits while you read it
+      if (book || open || !ui.started) return; sfx('open'); opener = document.activeElement; veil = make('<div class="veil"></div>'); veil.addEventListener('click', () => closeLedger()); root.insertBefore(veil, hud); hold(true);
+      book = make(`<aside class="ledger" role="dialog" aria-modal="true" aria-label="Ledger"><div class="panel-head"><h2></h2><div class="have" aria-hidden="true">${icon('coin')}<b></b></div><button class="x" type="button" data-act="shut" aria-label="Close">${icon('close')}</button></div>
+        <div class="tabs" role="tablist" aria-label="Ledger pages">${TABS.map(([k, n, i]) => `<button class="tab" type="button" role="tab" data-tab="${k}" aria-selected="false">${icon(i)}<span>${n}</span>${k === 'post' ? '' : '<span class="badge" hidden></span>'}</button>`).join('')}</div><div class="list" role="tabpanel"></div></aside>`);
+      book.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.act === 'shut') closeLedger(); else if (b.dataset.tab) { if (b.dataset.tab !== tab) sfx('tap'); pickTab(b.dataset.tab); } else if (b.dataset.fit) { sfx('tap'); tried = b.dataset.fit; refresh(); } else if (b.dataset.letter) { sfx('open'); card(postNode(D.POSTCARDS[b.dataset.letter], true)); } });
+      book.addEventListener('keydown', e => { const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key], t = by && e.target.closest('.tab'); if (!t) return; e.preventDefault(); const all = [...t.parentNode.children], to = all[(all.indexOf(t) + by + all.length) % all.length]; to.click(); to.focus(); });
+      root.append(book); hud.classList.add('open'); pickTab(k); focus(q('.tab[aria-selected=true]', book));
     };
-    const closeLedger = () => { if (!book) return; const b = book, v = veil; book = veil = null; sfx('close'); b.classList.add('bye'); v.classList.add('bye'); hud.classList.remove('open'); el.book.setAttribute('aria-expanded', 'false'); setTimeout(() => { b.remove(); v.remove(); }, calm.matches ? 0 : 200); if (!open) hold(false); };
+    const closeLedger = () => { if (!book) return; const b = book, v = veil; book = veil = null; sfx('close'); b.classList.add('bye'); v.classList.add('bye'); away(); setTimeout(() => { b.remove(); v.remove(); }, calm.matches ? 0 : 200); if (opener && opener !== document.body && opener.isConnected) focus(opener); if (!open) hold(false); };
+    const away = () => { hud.classList.remove('open'); for (const b of [el.outfits, el.book]) b.setAttribute('aria-expanded', 'false'); drag = null; };
+    const toPage = k => { if (!book) openLedger(k); else if ((tab === 'pim') === (k === 'pim')) closeLedger(); else { sfx('tap'); pickTab(k); } }; // Outfits and Upgrades: open that page, turn to it, or close it
 
     // ---------- cards: one at a time over a scrim; the game holds still ----------
     let open = null, held = false; const queue = [];
     const hold = on => { if (on !== held) { held = on; hook('pause', on); } };
-    const card = (node, o = {}) => { // o: {done}
-      const back = document.activeElement, scrim = make('<div class="scrim"></div>'); scrim.append(node); root.append(scrim); open = { scrim, node, done: o.done, back }; hold(true);
+    const card = (node, o = {}) => { // o: {done, cls}
+      const back = document.activeElement, scrim = make(`<div class="scrim ${o.cls || ''}"></div>`); scrim.append(node); root.append(scrim); open = { scrim, node, done: o.done, back }; behind(true); hold(true);
       const b = node.querySelector('.btn-red'); focus(b); return open;
     };
-    const shut = (quick) => { if (!open) return; const o = open; open = null; o.scrim.classList.add('bye'); setTimeout(() => o.scrim.remove(), calm.matches ? 0 : quick || 200); if (o.back && o.back.isConnected && o.back !== document.body && book) focus(o.back); if (o.done) o.done(); if (!open && !book) hold(false); };
+    const behind = on => { hud.inert = on; if (book) book.inert = on; }; // nothing under a card can be reached with the keyboard
+    const shut = (quick) => { if (!open) return; const o = open; open = null; behind(false); o.scrim.classList.add('bye'); setTimeout(() => o.scrim.remove(), calm.matches ? 0 : quick || 200); if (o.back && o.back.isConnected && o.back !== document.body) focus(o.back); if (o.done) o.done(); if (!open && !book) hold(false); };
     const line = (wait, build) => queue.push({ t: wait, build });
     const serve = dt => { if (open || !queue.length) return; const o = queue[0]; if ((o.t -= dt) > 0) return; queue.shift(); o.build(); };
 
@@ -265,11 +340,37 @@
       n.querySelector('.btn').addEventListener('click', () => { sfx('tap'); shut(); }); card(n, { done: () => postcard(D.POSTCARDS.finale, .7) }); }); };
     const mins = t => { const m = Math.max(1, Math.round(t / 60)); return m < 180 ? m + ' min' : +(m / 60).toFixed(1) + ' h'; };
 
+    // ---------- happy customers: the score, what it does, who said what ----------
+    const advice = () => { // what would have helped whoever was let down last
+      const st = S(), bad = st.joy.last.filter(r => r.mood !== 'glad'), r = bad.find(r => r.mood !== 'fine') || bad[0], can = id => { const i = sim.upgradeInfo(id); return i.open && i.level < i.max; };
+      if (!r) return ['heart', st.joy.last.length ? 'Everybody left glad lately. Keep the shelves full and they will be back.' : 'Full shelves and a short line keep everybody glad.'];
+      if (r.why === 'line' || r.why === 'left') {
+        for (const u of D.UNLOCKS) { if (u.role !== 'tiller' || !st.built[u.till]) continue; const who = D.CREW[u.id].name, i = sim.shiftInfo(u.id); if (!i) return ['till', `Stand behind the till when a line forms, or hire ${who} to do it.`]; if (!i.on) return ['recall', `${who} has gone home. Call them back under Crew and the line will move again.`]; }
+        return can('quickTill') ? ['quickTill', 'Nimble tills make the line move faster. Look under Crew.'] : can('lemonade') ? ['lemonade', 'Free lemonade keeps everybody patient. Look under Shop.'] : ['till', 'Your tills are as quick as they get. It was just a busy moment.'];
+      }
+      const at = type => Object.keys(D.STATIONS).find(k => D.STATIONS[k].type === type && D.STATIONS[k].item === r.item), shelf = st.stations[at('display')], bench = st.stations[at('bench')]; if (!shelf || !bench) return ['shelf', 'Keep every shelf stocked, so that nobody has to wait.'];
+      const word = D.UNLOCKS.find(u => u.id === shelf.id).name.split(' ')[0].toLowerCase(), i = D.ITEMS[r.item];
+      return shelf.stock > 0 ? [r.item, `The ${word} shelf is stocked again. Keep it that way and nobody has to wait.`] : bench.out > 1 ? [r.item, `${bench.out} ${i.plural} are ready at the ${word} bench. Carry them to the shelf.`] : bench.out ? [r.item, `A ${i.name.toLowerCase()} is ready at the ${word} bench. Carry it to the shelf.`]
+        : bench.in ? ['bench', `Stand beside the ${word} bench. The mending goes faster with Pim there.`] : ['salvage', `The ${word} bench has nothing left to mend. Bring it some salvage.`];
+    };
+    const joyPanel = () => {
+      if (open || !ui.started) return; sfx('open'); const st = S(), J = st.joy, pc = percent(), m = feeling(pc), low = J.n > 8 && J.score < 50, does = `Glad customers tip ${st.outfits.royal ? 'two fifths' : 'a fifth'} more and count double for your star.`;
+      const body = !J.n ? `<div class="nobody">${icon('fine')}<p>Nobody has had their say yet. Sell something, and you can read here how it went.</p></div>` : `<div class="score">${icon(m.id)}<b>${pc}%</b><span>${m.name}</span></div>
+        <p class="does">${low ? 'Word gets around: fewer birds come by until this is back above 50%. ' + does : does + ' Below 50%, fewer birds come by.'}</p>
+        <div class="share" aria-hidden="true">${D.MOODS.map(m => J[m.id] ? `<i class="${m.id}" style="flex-grow:${J[m.id]}"></i>` : '').join('')}</div>
+        <ul class="heads" aria-label="How customers left">${D.MOODS.map(m => `<li>${icon(m.id)}<b>${fmt(J[m.id])}</b><span>${m.name}</span></li>`).join('')}</ul>`, [ic, hint] = advice();
+      const n = make(`<div class="board card moods" role="dialog" aria-modal="true" aria-label="Happy customers"><h2>Happy customers</h2><div class="read"><div>${body}${J.n ? `<p class="advice">${icon(ic)}<span>${esc(hint)}</span></p>` : ''}</div>
+        ${J.last.length ? `<div><h3>The last ${J.last.length > 1 ? words5[J.last.length] : 'one'}</h3><ul class="last">${J.last.map(r => `<li><span class="bust"><canvas class="pic" width="112" height="112"></canvas>${icon(r.mood)}</span><span><b>\u201c${esc(goods(D.SAYS[r.why], r.item))}\u201d</b><span>${esc(r.species.charAt(0).toUpperCase() + r.species.slice(1))}, ${D.MOODS.find(m => m.id === r.mood).name.toLowerCase()}</span></span></li>`).join('')}</ul></div>` : ''}</div><button class="btn btn-red" type="button">Back to the shop</button></div>`);
+      n.querySelectorAll('.bust canvas').forEach((cv, k) => { const r = J.last[k]; portrait(cv, { species: r.species, acc: r.acc, tint: r.tint }, { turn: .45, frame: 'head', mood: r.mood }); });
+      q('.btn', n).addEventListener('click', () => { sfx('close'); shut(); }); card(n, { cls: 'fit' });
+    };
+    const words5 = ['', '', 'two', 'three', 'four', 'five'];
+
     // ---------- start over, always in two steps ----------
     const wireAgain = (box, done) => { const ask = q('[data-act=ask]', box), sure = q('.sure', box), flip = on => { ask.hidden = on; sure.hidden = !on; }; flip(false);
       box.onclick = e => { const a = e.target.closest('button')?.dataset.act; if (!a) return; sfx('tap'); if (a === 'ask') { flip(true); focus(q('[data-act=keep]', box)); } if (a === 'keep') flip(false); if (a === 'wipe') { flip(false); settings.hasSave = false; hook('reset'); wiped(); done(); } }; };
-    const wiped = () => { closeQuiet(); queue.length = 0; later.length = 0; goalId = null; goalHold = 0; bonusT = 0; flag(el.goal, 'done', false); flag(el.ferry, 'bonus', false); finaleDone = false; finaleAt = null; shown = target = S().money; counts.all = undefined; for (const k in rows) rows[k].key = ''; for (const id in mates) mates[id].key = ''; while (toasts.length) toasts.pop().n.remove(); };
-    const closeQuiet = () => { if (book) { book.remove(); veil.remove(); book = veil = null; hud.classList.remove('open'); el.book.setAttribute('aria-expanded', 'false'); } };
+    const wiped = () => { closeQuiet(); queue.length = 0; later.length = 0; goalId = null; goalHold = 0; bonusT = 0; flag(el.goal, 'done', false); flag(el.ferry, 'bonus', false); finaleDone = false; finaleAt = null; shown = target = S().money; moan = null; moanAt = -99; page = 'shop'; for (const k in rows) rows[k].key = ''; for (const id in mates) mates[id].key = ''; while (toasts.length) toasts.pop().n.remove(); };
+    const closeQuiet = () => { if (book) { book.remove(); veil.remove(); book = veil = null; away(); } };
     const SMALL = '<p class="small"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></p>';
     const AGAIN = '<div class="again"><button class="quiet" type="button" data-act="ask">Start over</button><div class="sure" hidden><p>Lose this shop and begin again?</p><button class="btn btn-small" type="button" data-act="keep">Keep it</button><button class="btn btn-small btn-ink" type="button" data-act="wipe">Start over</button></div></div>';
 
@@ -277,22 +378,27 @@
     const pausePanel = () => {
       if (open || !ui.started) return; sfx('open'); const pc = v => Math.round((v ?? 0) * 100);
       const slide = (k, n, i) => `<label class="row">${icon(i)}<span>${n}</span><output>${pc(settings[k])}</output><input type="range" min="0" max="100" step="5" value="${pc(settings[k])}" data-set="${k}" aria-label="${n} volume" style="--v:${pc(settings[k])}%"></label>`;
-      const n = make(`<div class="board card settings" role="dialog" aria-modal="true" aria-label="Paused"><div class="panel-head"><h2>Paused</h2><button class="x" type="button" data-act="shut" aria-label="Close and resume">${icon('close')}</button></div>${slide('music', 'Music', 'music')}${slide('sfx', 'Sounds', 'sound')}
-        <div class="row">${icon('beacon')}<span>Picture</span><div class="pick" role="group" aria-label="Picture quality"><button type="button" data-q="high">High</button><button type="button" data-q="low">Low</button></div></div>${settings.kept === false ? '<p class="kept">This browser will not let the game save. Keep this page open.</p>' : ''}<button class="btn btn-red" type="button" data-act="shut">Resume</button><div class="feet">${AGAIN}${SMALL}</div></div>`);
+      const n = make(`<div class="board card settings" role="dialog" aria-modal="true" aria-label="Paused"><div class="halt"><h2>Paused</h2><button class="btn btn-red btn-big" type="button" data-act="shut">${icon('play')}Resume</button><p class="hint-keys">Press <kbd>P</kbd> or <kbd>Esc</kbd> to pause and to resume</p></div>
+        <div class="set">${slide('music', 'Music', 'music')}${slide('sfx', 'Sounds', 'sound')}<div class="row">${icon('beacon')}<span>Picture</span><div class="pick" role="group" aria-label="Picture quality"><button type="button" data-q="high">High</button><button type="button" data-q="low">Low</button></div></div></div>
+        ${settings.kept === false ? '<p class="kept">This browser will not let the game save. Keep this page open.</p>' : ''}<div class="feet">${AGAIN}${SMALL}</div></div>`);
       const mark = () => n.querySelectorAll('[data-q]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.q === (settings.quality || 'high')))); mark();
       n.addEventListener('input', e => { const k = e.target.dataset.set; if (!k) return; const v = +e.target.value; e.target.style.setProperty('--v', v + '%'); e.target.closest('.row').querySelector('output').textContent = v; settings[k] = v / 100; hook('settings', { [k]: v / 100 }); });
       n.addEventListener('change', e => { if (e.target.dataset.set === 'sfx') sfx('tap'); });
       n.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.act === 'shut') { sfx('close'); shut(); } if (b.dataset.q && b.dataset.q !== settings.quality) { sfx('tap'); settings.quality = b.dataset.q; mark(); hook('settings', { quality: b.dataset.q }); } });
-      wireAgain(q('.again', n), () => shut()); card(n);
+      wireAgain(q('.again', n), () => shut()); card(n, { cls: 'dark' });
     };
     const closeBlur = e => { if (e.detail) e.currentTarget.blur(); };
-    el.book.addEventListener('click', e => { closeBlur(e); book ? closeLedger() : openLedger(); }); el.pause.addEventListener('click', e => { closeBlur(e); pausePanel(); });
+    for (const [n, act] of [[el.outfits, () => toPage('pim')], [el.book, () => toPage(page)], [el.pause, () => pausePanel()], [el.joy, () => joyPanel()]]) n.addEventListener('click', e => { closeBlur(e); act(); });
+    const lead = () => { const to = el.goal._to; if (!to || goalHold > 0 || book || open) return; if (to === 'joy') joyPanel(); else openLedger(to === 'more' ? page : to); }; // a goal that is about a page opens it
+    el.goal.addEventListener('click', e => { closeBlur(e); lead(); }); el.goal.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); lead(); } });
     addEventListener('keydown', e => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       if (!ui.started) { if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest?.('button') && play && !play.disabled) { e.preventDefault(); begin(); } return; }
-      if (e.key === 'Enter' && open && !e.target.closest?.('button, input')) { e.preventDefault(); const b = open.node.querySelector('.btn-red'); if (b) b.click(); }
-      else if (e.key === 'Escape') { if (open) { const b = open.node.querySelector('[data-act=shut], .btn-red'); if (b) b.click(); } else if (book) closeLedger(); else pausePanel(); }
-      else if ((e.key === 'l' || e.key === 'L') && !open) book ? closeLedger() : openLedger();
+      const k = String(e.key).toLowerCase(), press = () => { const b = open.node.querySelector('.btn-red'); if (b) b.click(); };
+      if (e.key === 'Enter' && open && !e.target.closest?.('button, input, a')) { e.preventDefault(); press(); }
+      else if (k === 'escape') { if (open) press(); else if (book) closeLedger(); else pausePanel(); }
+      else if (k === 'p') { if (!open) pausePanel(); else if (open.node.classList.contains('settings')) press(); }
+      else if (open) return; else if (k === 'l' || k === 'u') toPage(page); else if (k === 'o') toPage('pim');
     });
     for (const [t, k] of [['contextmenu', 0], ['selectstart', 0], ['gesturestart', 0], ['dblclick', 0]]) document.addEventListener(t, e => { if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault(); });
     document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false }); // no pinch zoom on iOS
@@ -318,7 +424,12 @@
       zone(e) { toast(`${(D.ZONES[e.zone] || {}).name || 'The new deck'} is open`, 'zone'); },
       built(e) { if (e.kind === 'tube') toast('Takings now travel by tube', 'tube'); },
       full() { fullT = 1.5; flag(el.carry, 'full', true); text(el.of, 'Stack full'); if (!calm.matches) { el.carry.classList.remove('shake'); requestAnimationFrame(() => el.carry.classList.add('shake')); after(.45, () => el.carry.classList.remove('shake')); } },
-      upgrade() { refresh(); },
+      upgrade() { refresh(); }, outfit() { refresh(); },
+      rate(e) {
+        const st = S(), who = st.joy.last[0]; joy(); if (st.joy.n === 1) { pop(el.joy, 1.3, 460); return toast(st.served > 3 ? 'Customers now tell you how they feel. The face beside the star shows it.' : `Your first customer left ${{ glad: 'glad', fine: 'content', fed: 'fed up', cross: 'cross' }[e.mood]}. The face beside the star shows how they all feel.`, e.mood); }
+        pop(el.joy, 1.09, 240); if ((e.mood === 'fed' || e.mood === 'cross') && st.time - moanAt >= 60) moan = { msg: `The ${who ? who.species : 'customer'} left ${e.mood === 'fed' ? 'fed up' : 'cross'}. ${goods(MOAN[e.why], e.item)}`, ic: e.mood, t: 6 };
+      },
+      night(e) { if (e.on) toast('Night falls. Fewer customers until morning.', 'moon'); else toast('Morning. The first customers are on their way.', 'sun'); },
       finale() { if (!finaleDone) finaleAt = after(13, finale); }, // the lead calls ui.finale() once the beam is sweeping; this is only a safety net
     };
     for (const k in on) sim.on(k, e => { if (ui.started) on[k](e || {}); });
@@ -330,12 +441,12 @@
       ready() { if (!play || ui.started) return; const s = !!settings.hasSave; play.disabled = false; text(play, s ? 'Carry on' : 'Play'); if (again) again.hidden = !s; },
       update(dt) {
         if (!ui.started) return; for (let i = later.length - 1; i >= 0; i--) if ((later[i].t -= dt) <= 0) { const o = later.splice(i, 1)[0]; o.fn(); }
-        money(dt); reputation(); goal(dt); ferry(dt); boost(); carry(dt); labels(dt); chatter(dt); serve(dt);
+        money(dt); reputation(); joy(); goal(dt); ferry(dt); boost(); carry(dt); labels(dt); chatter(dt); serve(dt); grumbles(dt); pose(dt);
         for (let i = toasts.length - 1; i >= 0; i--) if ((toasts[i].t -= dt) <= 0) drop(toasts[i]);
         if ((bookT -= dt) <= 0) { bookT = .22; refresh(); }
       },
       float, say, toast, postcard: p => postcard(p), offline, finale, pointer: point,
-      openLedger: k => { openLedger(); if (book && k) pickTab(k); }, closeLedger, pause: pausePanel, close: () => { if (open) shut(); },
+      openLedger: k => { if (!book) openLedger(k); else if (k) pickTab(k); }, closeLedger, openJoy: joyPanel, pause: pausePanel, close: () => { if (open) shut(); },
       // the back button on Android: closes what is open, then pauses. false: nothing left to close, so the app may step aside
       back() { if (!ui.started) return false; if (open) { if (open.node.classList.contains('settings')) return false; const b = open.node.querySelector('.btn-red'); if (b) b.click(); else shut(); return true; } if (book) closeLedger(); else pausePanel(); return true; },
     };
