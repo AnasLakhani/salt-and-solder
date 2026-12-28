@@ -8,6 +8,7 @@
    audio.music(on)                     fades in and out, keeps its place
    audio.set({music, sfx})             0..1 each, either may be left out. The sea and the gulls follow sfx
    audio.mood({night, rush, lit})      any subset, cheap enough to call every frame. Heard from the next bar line
+   audio.hush(bool)                    paused: the band plays on softly, as if from the next room
    audio.suspend(bool)                 soft fade, then the whole audio clock stops (UI clicks too); false carries on from the same beat
    audio.stats()                       for tests
 
@@ -450,10 +451,10 @@
       const cut = eased[key] == null; eased[key] = x; if (cut) { param.value = x; param.setValueAtTime(x, c.currentTime); } else param.setTargetAtTime(x, c.currentTime, tau);
     }
     function levels() {
-      const n = want.night, m = want.music ? Math.pow(want.vol.music, 1.35) * 2.1 * (1 - .22 * n) : 0, s = Math.pow(want.vol.sfx, 1.5) * 1.1, tau = want.music ? .12 : .2;
+      const n = want.night, m = want.music ? Math.pow(want.vol.music, 1.35) * 2.1 * (1 - .22 * n) * (want.hush ? .42 : 1) : 0, s = Math.pow(want.vol.sfx, 1.5) * 1.1, tau = want.music ? .12 : .2;
       if (eased.music == null) eased.music = eased.mSend = 0; // always fade the band in
-      ease('music', N.music.gain, m, tau); ease('mSend', N.mSend.gain, m * (1 + .5 * n), tau); ease('shade', N.shade.frequency, 9500 * Math.pow(.46, n), .8);
-      ease('sfx', N.sfx.gain, s, .03); ease('sSend', N.sSend.gain, s, .03); ease('sea', N.sea.gain, s * .055 * (1 - .15 * n), .4); ease('far', N.far.gain, s, .1);
+      ease('music', N.music.gain, m, tau); ease('mSend', N.mSend.gain, m * (1 + .5 * n), tau); ease('shade', N.shade.frequency, 9500 * Math.pow(.46, n) * (want.hush ? .11 : 1), want.hush ? .12 : .4);
+      ease('sfx', N.sfx.gain, s, .03); ease('sSend', N.sSend.gain, s, .03); ease('sea', N.sea.gain, s * .055 * (1 - .15 * n) * (want.hush ? .4 : 1), .4); ease('far', N.far.gain, s, .1);
     }
     function duck(to, len) { const g = N.duck.gain, t = c.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(to, t, .05); g.setTargetAtTime(1, t + len, .35); }
 
@@ -510,6 +511,7 @@
       music: safe(on => { want.music = !!on; if (N) levels(); }),
       set: safe(o => { if (!o) return; for (const k of ['music', 'sfx']) want.vol[k] = clamp(num(o[k], want.vol[k]), 0, 1); if (N) levels(); }),
       mood: safe(o => { if (!o) return; want.night = clamp(num(o.night, want.night), 0, 1); if (o.rush != null) want.rush = !!o.rush; if (o.lit != null) want.lit = !!o.lit; }),
+      hush: safe(on => { want.hush = !!on; if (N) levels(); }),
       suspend: safe(on => {
         on = !!on; if (on === want.held) return; want.held = on; if (!N || offline) return; const g = N.fade.gain, t = c.currentTime; g.cancelScheduledValues(t);
         if (on) { g.setTargetAtTime(0, t, .035); clearTimeout(timer); setTimeout(() => { if (want.held) { try { const p = c.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) { fail(e); } } }, 180); }

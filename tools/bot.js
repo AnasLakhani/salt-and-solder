@@ -63,7 +63,7 @@ class Player {
     if (this.o.skipUpgrades) return false;
     const sim = this.sim, S = sim.state;
     const next = Math.min(Infinity, ...S.pads.filter(p => p.kind !== 'recall').map(p => p.cost - p.paid));
-    const love = { pack: 1.25, polish: 1.35, boots: 1, paint: 1, solder: .95, shelf: .9, tide: .85, crewPack: 1.1, crewBoots: 1, quickTill: .8, crewShift: .9 };
+    const love = { pack: 1.25, polish: 1.35, boots: 1, paint: .9, lemonade: .95, solder: .95, shelf: .9, tide: .85, crewPack: 1.1, crewBoots: 1, quickTill: .8, crewShift: .9 };
     let best = null, bv = 0;
     for (const id in D.UPGRADES) {
       const u = sim.upgradeInfo(id); if (!u.open || u.level >= u.max || !u.affordable) continue;
@@ -72,6 +72,8 @@ class Player {
       const v = love[id] * next / u.cost * (1 + this.noise(.2));         // cheap next to the next building: go for it
       if (v > 2.1 && v > bv) { bv = v; best = id; }
     }
+    const o = D.OUTFITS.map(o => sim.outfitInfo(o.id)).find(o => o.open && !o.owned); // outfits are bought in order; some players cannot wait
+    if (o && o.affordable && S.served >= 5 && (this.o.vain || !o.cost || (S.goal && S.goal.id === 'ms_outfit') || (1.2 * next / o.cost > 2.1 && this.spent + o.cost <= next * .5 && !best))) { this.spent += o.cost; return sim.buyOutfit(o.id); }
     if (best) this.spent += sim.upgradeInfo(best).cost;
     return best ? sim.buyUpgrade(best) : false;
   }
@@ -121,28 +123,28 @@ class Player {
 /* ------------------------------------------------------------------ one watched run */
 function play(seed, mins, o) {
   const sim = SS.createSim({ seed }), S = sim.state, bot = new Player(sim, seed, o);
-  const r = { seed, sim, bot, built: {}, buys: [], minutes: [], q: 0, qMax: 0, fill: 0, fillN: 0, n: 0, birds: 0, birdsMax: 0, empty: 0, ferries: [], levels: [], goals: [], tookAll: 0, still: 0, calls: 0, wages: 0, off: 0, offN: 0, fuss: 0, basket: [0, 0, 0, 0] };
+  const r = { seed, sim, bot, built: {}, buys: [], minutes: [], q: 0, qMax: 0, fill: 0, fillN: 0, n: 0, birds: 0, birdsMax: 0, empty: 0, ferries: [], levels: [], goals: [], tookAll: 0, still: 0, calls: 0, wages: 0, off: 0, offN: 0, fuss: 0, basket: [0, 0, 0, 0], score: 0, low: 100, tips: 0 };
   sim.on('built', p => { r.built[p.id] = S.time; r.buys.push({ t: S.time, what: p.id }); });
-  sim.on('upgrade', p => r.buys.push({ t: S.time, what: '+' + p.id + p.level }));
-  sim.on('hire', p => { if (p.back) { r.calls++; r.wages += sim.shiftInfo(p.id).cost; } }); sim.on('hurry', () => r.fuss++); sim.on('sale', p => r.basket[p.items]++);
+  sim.on('upgrade', p => r.buys.push({ t: S.time, what: '+' + p.id + p.level })); sim.on('outfit', p => r.buys.push({ t: S.time, what: '*' + p.id }));
+  sim.on('hire', p => { if (p.back) { r.calls++; r.wages += sim.shiftInfo(p.id).cost; } }); sim.on('hurry', () => r.fuss++); sim.on('sale', p => { r.basket[p.items]++; r.tips += p.tip; });
   sim.on('ferry', p => { if (p.phase === 'leaving') r.ferries.push(p.served + '/' + p.total); });
   sim.on('level', p => r.levels.push({ t: S.time, level: p.level, coins: p.coins }));
   sim.on('goal', p => r.goals.push({ t: S.time, id: p.id, coins: p.coins }));
-  let m = { q: 0, fill: 0, fillN: 0, n: 0, birds: 0, earned: 0, happy: 0, sad: 0 }, sampled = 0;
+  let m = { q: 0, fill: 0, fillN: 0, n: 0, birds: 0, earned: 0, glad: 0, fine: 0, sad: 0 };
   const steps = Math.round(mins * 60 / DT);
   for (let i = 1; i <= steps; i++) {
     sim.update(DT, bot.tick(DT));
     if (i % 15 === 0) {
       const tills = Object.values(S.stations).filter(s => s.type === 'till'), shelves = Object.values(S.stations).filter(s => s.type === 'display');
       const q = tills.reduce((a, t) => a + t.queue.length, 0) / tills.length;
-      r.q += q; r.qMax = Math.max(r.qMax, ...tills.map(t => t.queue.length)); r.n++; m.q += q; m.n++; r.birds += S.customers.length; r.birdsMax = Math.max(r.birdsMax, S.customers.length); m.birds += S.customers.length;
+      r.q += q; r.qMax = Math.max(r.qMax, ...tills.map(t => t.queue.length)); r.n++; m.q += q; m.n++; r.birds += S.customers.length; r.birdsMax = Math.max(r.birdsMax, S.customers.length); m.birds += S.customers.length; r.score += S.joy.score; if (S.joy.n > 5) r.low = Math.min(r.low, S.joy.score);
       for (const id in D.CREW) if (S.built[id]) { r.offN++; if (!S.staff.some(h => h.id === id && !h.off)) r.off++; }
       for (const s of shelves) { r.fill += s.stock / s.cap; r.fillN++; m.fill += s.stock / s.cap; m.fillN++; if (!s.stock) r.empty++; }
     }
     if (i % 1800 === 0) {
-      const x = sim.debug.stats;
-      r.minutes.push({ min: i / 1800, earned: S.earned - m.earned, money: S.money, q: m.q / m.n, fill: m.fill / Math.max(1, m.fillN), birds: m.birds / m.n, happy: x.happy - m.happy, sad: x.sad - m.sad, level: S.rep.level });
-      m = { q: 0, fill: 0, fillN: 0, n: 0, birds: 0, earned: S.earned, happy: x.happy, sad: x.sad };
+      const x = S.joy;
+      r.minutes.push({ min: i / 1800, earned: S.earned - m.earned, money: S.money, q: m.q / m.n, fill: m.fill / Math.max(1, m.fillN), birds: m.birds / m.n, glad: x.glad - m.glad, fine: x.fine - m.fine, sad: x.fed + x.cross - m.sad, score: x.score, level: S.rep.level, night: sim.debug.dark() });
+      m = { q: 0, fill: 0, fillN: 0, n: 0, birds: 0, earned: S.earned, glad: x.glad, fine: x.fine, sad: x.fed + x.cross };
     }
     if (o && o.stop && S.lit) break;
     if (!r.litAt && S.lit) r.litAt = S.time;
@@ -150,8 +152,8 @@ function play(seed, mins, o) {
   let gap10 = 0, gapLate = 0, prev = 0, at10 = '', atLate = '';
   const end = r.litAt || S.time;
   for (const b of r.buys) { if (b.t > end + .01) break; const g = b.t - prev; if (prev < 600) { if (g > gap10) { gap10 = g; at10 = b.what; } } else if (g > gapLate) { gapLate = g; atLate = b.what; } prev = b.t; }
-  Object.assign(r, { gap10, gapLate, at10, atLate, happy: sim.debug.stats.happy, sad: sim.debug.stats.sad });
-  r.share = r.happy / Math.max(1, r.happy + r.sad);
+  Object.assign(r, { gap10, gapLate, at10, atLate }); r.score /= r.n;
+  r.share = (S.joy.glad + S.joy.fine) / Math.max(1, S.joy.n);
   return r;
 }
 
@@ -159,10 +161,10 @@ function describe(r) {
   const S = r.sim.state;
   console.log('\nTimeline, seed ' + r.seed);
   let prev = 0; for (const u of D.UNLOCKS) if (r.built[u.id] !== undefined) console.log('  ' + clock(r.built[u.id]) + '  ' + pad(u.name, 26) + lpad(u.cost, 7));
-  console.log('Purchases (pads and +upgrades):');
+  console.log('Purchases (pads, +upgrades and *outfits):');
   let line = ''; for (const b of r.buys) { const s = clock(b.t).trim() + ' ' + b.what + (b.t - prev > 60 ? ' (gap ' + Math.round(b.t - prev) + 's)' : ''); prev = b.t; line += (line ? ', ' : '') + s; if (line.length > 130) { console.log('  ' + line); line = ''; } } if (line) console.log('  ' + line);
-  console.log('Minute  earned   money  lvl  queue  fill  birds  happy  sad');
-  for (const m of r.minutes) console.log(lpad(m.min, 6) + lpad(m.earned, 8) + lpad(m.money, 8) + lpad(m.level, 5) + lpad(m.q.toFixed(1), 7) + lpad(Math.round(m.fill * 100) + '%', 6) + lpad(m.birds.toFixed(0), 7) + lpad(m.happy, 7) + lpad(m.sad, 5));
+  console.log('Minute  earned   money  lvl  queue  fill  birds  glad  fine  sad  score');
+  for (const m of r.minutes) console.log(lpad(m.min, 6) + lpad(m.earned, 8) + lpad(m.money, 8) + lpad(m.level, 5) + lpad(m.q.toFixed(1), 7) + lpad(Math.round(m.fill * 100) + '%', 6) + lpad(m.birds.toFixed(0), 7) + lpad(m.glad, 6) + lpad(m.fine, 6) + lpad(m.sad, 5) + lpad(m.score.toFixed(0), 7) + (m.night > .5 ? '  night' : ''));
   console.log('Levels: ' + r.levels.map(l => l.level + '@' + clock(l.t).trim() + ' +' + l.coins).join(', '));
   console.log('Ferries served: ' + r.ferries.join(' '));
   console.log('Goals with coins: ' + r.goals.filter(g => g.coins).map(g => g.id + '@' + clock(g.t).trim() + ' +' + g.coins).join(', '));
@@ -172,7 +174,7 @@ const at = (r, id) => r.built[id] === undefined ? '  -  ' : clock(r.built[id]);
 function row(r) {
   return '  seed ' + pad(r.seed, 4) + 'shelf ' + at(r, 'dispRadio') + '  Tilly ' + at(r, 'tillerA') + '  B ' + at(r, 'zoneB') + '  C ' + at(r, 'zoneC') + '  beacon ' + at(r, 'beacon') + '  gap<10m ' + lpad(r.gap10.toFixed(0), 3) + 's (' + r.at10 + ')  later ' + lpad(r.gapLate.toFixed(0), 3) + 's (' + r.atLate + ')' +
     '\n            baskets ' + r.basket.slice(1).map(n => Math.round(n / (r.basket[1] + r.basket[2] + r.basket[3]) * 100) + '%').join('/') + '  called back ' + r.calls + ' times for ' + r.wages + ' coins (' + (r.wages / Math.max(1, r.sim.state.earned) * 100).toFixed(1) + '% of takings), crew away ' + Math.round(r.off / Math.max(1, r.offN) * 100) + '% of the time, "please hurry" ' + (r.fuss / (r.sim.state.time / 60)).toFixed(1) + ' a minute' +
-    '\n            queue ' + (r.q / r.n).toFixed(1) + ' (max ' + r.qMax + ')  shelf fill ' + Math.round(r.fill / r.fillN * 100) + '%  empty ' + Math.round(r.empty / r.fillN * 100) + '%  birds ' + (r.birds / r.n).toFixed(0) + ' (max ' + r.birdsMax + ')  happy ' + (r.share * 100).toFixed(1) + '%  served ' + r.sim.state.served + '  busy ' + Math.round(r.bot.busy / r.bot.total * 100) + '%';
+    '\n            queue ' + (r.q / r.n).toFixed(1) + ' (max ' + r.qMax + ')  shelf fill ' + Math.round(r.fill / r.fillN * 100) + '%  empty ' + Math.round(r.empty / r.fillN * 100) + '%  birds ' + (r.birds / r.n).toFixed(0) + ' (max ' + r.birdsMax + ')  content ' + (r.share * 100).toFixed(1) + '%  score ' + r.score.toFixed(0) + ' (lowest ' + r.low.toFixed(0) + ')  tips ' + (r.tips / Math.max(1, r.sim.state.earned) * 100).toFixed(0) + '%  served ' + r.sim.state.served + '  busy ' + Math.round(r.bot.busy / r.bot.total * 100) + '%';
 }
 
 const WINDOWS = [['tillerA', 45, 80], ['zoneB', 300, 360], ['zoneC', 720, 900], ['beacon', 1440, 1800]];   // seconds
@@ -188,7 +190,7 @@ function human() {
     console.log(row(r));
     const need = (ok, m) => ok || fail('seed ' + r.seed + ': ' + m);
     // hard limits for every run: what a player would actually feel
-    need(r.built.dispRadio <= 14, 'radio shelf late'); need(r.gap10 <= 75, 'gap ' + r.gap10.toFixed(0) + 's early'); need(r.gapLate <= 150, 'gap ' + r.gapLate.toFixed(0) + 's late'); need(r.share > .85, 'happy share ' + r.share.toFixed(2));
+    need(r.built.dispRadio <= 14, 'radio shelf late'); need(r.gap10 <= 75, 'gap ' + r.gap10.toFixed(0) + 's early'); need(r.gapLate <= 150, 'gap ' + r.gapLate.toFixed(0) + 's late'); need(r.share > .85, 'content share ' + r.share.toFixed(2));
     for (const [id, lo, hi] of WINDOWS) need(r.built[id] >= lo * .85 && r.built[id] <= hi * 1.15, id + ' at ' + clock(r.built[id] || 0) + ', more than 15% outside its window');
   }
   // the middle run has to land inside the balance windows themselves
@@ -204,6 +206,7 @@ function lazy() {
     if (!r.sim.state.lit) fail('seed ' + s + ': lazy bot never relit the lighthouse');
   }
   // and one that never buys an upgrade
+  const v = play(seeds[0], 90, { vain: true, stop: true }); console.log('  every outfit the moment there is money for it: beacon ' + at(v, 'beacon') + ', wearing ' + v.sim.state.outfit + ', longest wait for a new thing ' + Math.max(v.gap10, v.gapLate).toFixed(0) + 's'); if (!v.sim.state.lit) fail('vain bot never finished');
   const r = play(seeds[0], 90, { skipUpgrades: true, stop: true }); console.log('  no upgrades at all: beacon ' + at(r, 'beacon')); if (!r.sim.state.lit) fail('no-upgrade bot never finished');
 }
 
@@ -239,6 +242,7 @@ function fuzz(seed, mins) {
     sim.update(dt, move);
     if (rnd() < .0006) sim.pay(Math.floor(rnd() * 60 * (1 + S.time / 60)));
     if (rnd() < .001) sim.buyShift(Object.keys(D.CREW)[Math.floor(rnd() * 6)]);
+    if (rnd() < .001) { const o = D.OUTFITS[Math.floor(rnd() * D.OUTFITS.length)].id; if (!sim.buyOutfit(o)) sim.wear(o); }
     if (rnd() < .002) { const ids = Object.keys(D.UPGRADES); if (sim.buyUpgrade(ids[Math.floor(rnd() * ids.length)])) buys++; }
     if (steps % 6 === 0) {
       const P = S.player;
@@ -246,13 +250,13 @@ function fuzz(seed, mins) {
       if (!inside(sim, P, 'player')) say('Pim off the floor at ' + P.x.toFixed(2) + ',' + P.z.toFixed(2));
       if (P.carry.length > P.cap) say('stack over cap');
       let s = inStation(S, P); if (s && !(S.time - (landed[s.id] || -9) < 1.2)) say('Pim inside ' + s.id);
-      if (S.customers.length > 34) say(S.customers.length + ' birds'); maxBirds = Math.max(maxBirds, S.customers.length);
+      if (S.customers.length > 26) say(S.customers.length + ' birds'); maxBirds = Math.max(maxBirds, S.customers.length);
       for (const id in S.stations) { const q = S.stations[id]; if (q.stock !== undefined && (q.stock < 0 || q.stock > q.cap || !Number.isInteger(q.stock))) say(id + ' stock ' + q.stock + '/' + q.cap); if (q.type === 'bench' && (q.in < 0 || q.in > q.capIn || q.out < 0 || q.out > q.capOut || q.progress < 0 || q.progress > 1)) say(id + ' bench counts'); if (q.queue && new Set(q.queue).size !== q.queue.length) say(id + ' queue repeats'); }
       for (const c of S.customers) {
         if (!inside(sim, c, 'customer')) say('customer off the floor at ' + c.x.toFixed(2) + ',' + c.z.toFixed(2) + ' ' + c.state);
         s = inStation(S, c); if (s && !(S.time - (landed[s.id] || -9) < 1.5)) say('customer inside ' + s.id);
         if (!born.has(c.id)) born.set(c.id, S.time); const age = S.time - born.get(c.id); oldest = Math.max(oldest, age); if (age > 240 && age < 241) say('customer ' + c.id + ' has been here ' + age.toFixed(0) + 's, ' + c.state);
-        if (!['enter', 'browse', 'wait', 'queue', 'pay', 'leave'].includes(c.state) || !['ok', 'happy', 'sad'].includes(c.mood) || c.speed < 0 || c.speed > 1) say('customer fields ' + c.state + ' ' + c.mood + ' ' + c.speed);
+        if (!['enter', 'browse', 'wait', 'queue', 'pay', 'leave'].includes(c.state) || !D.MOODS.some(m => m.id === c.mood) || !(c.joy >= 0 && c.joy <= 1) || c.speed < 0 || c.speed > 1) say('customer fields ' + c.state + ' ' + c.mood + ' ' + c.speed);
         if (c.species === 'puffin') say('puffin customer');
       }
       for (const h of S.staff) {
@@ -268,7 +272,8 @@ function fuzz(seed, mins) {
     if (rnd() < .0004) {                                                  // save, reload, sometimes with a damaged file
       const sv = JSON.parse(JSON.stringify(sim.serialize())), before = { m: S.money, b: Object.keys(S.built).length, l: S.rep.level }; saves++;
       lifts += sim.debug.stats.lifts || 0; sim = SS.createSim({ save: sv, seed: seed * 31 + saves }); S = sim.state; landed = {}; born.clear(); hands.clear(); target = null; listen();
-      if (S.money !== before.m || Object.keys(S.built).length !== before.b || S.rep.level !== before.l) say('restore changed money/built/level');
+      if (S.outfit !== sv.outfit || D.OUTFITS.filter(o => S.outfits[o.id]).map(o => o.id).join() !== sv.outfits.join()) say('restore changed the wardrobe');
+      if ((S.money !== before.m && S.money !== before.m + 15) || Object.keys(S.built).length !== before.b || S.rep.level !== before.l) say('restore changed money/built/level: ' + JSON.stringify([before, S.money, Object.keys(S.built).length, S.rep.level, sv.cash]));
       const off = sim.applyOffline(rnd() * 9000); if (off && (!Number.isInteger(off.coins) || off.coins < 1 || off.seconds > 7200)) say('offline ' + JSON.stringify(off));
     }
   }
@@ -282,7 +287,7 @@ function badSaves() {
   for (const k in good) { for (const v of [undefined, null, 'zzz', -1, NaN, 1e308, [], {}, [[]], { a: { b: 1 } }]) tryIt(Object.assign({}, good, { [k]: v }), k + '=' + JSON.stringify(v)); }
   const rnd = SS.rng(9); for (let i = 0; i < 150; i++) { const a = Math.floor(rnd() * text.length), cut = text.slice(0, a) + (rnd() < .5 ? '' : String(Math.floor(rnd() * 99))) + text.slice(a + 1 + Math.floor(rnd() * 5)); let s = cut; try { s = JSON.parse(cut); } catch (e) { /* passes through as text */ } tryIt(s, 'cut' + i); }
   const S = SS.createSim({ save: good, seed: 2 }).state; if (S.money !== good.money || Object.keys(S.built).length !== good.built.length) fail('good save lost something');
-  const again = SS.createSim({ save: good, seed: 2 }).serialize(); for (const k of ['money', 'served', 'earned', 'built', 'shifts', 'paid', 'up', 'stations', 'cash', 'rep', 'goals']) if (JSON.stringify(again[k]) !== JSON.stringify(good[k])) fail('round trip differs in ' + k + ': ' + JSON.stringify(good[k]).slice(0, 90) + ' -> ' + JSON.stringify(again[k]).slice(0, 90));
+  const again = SS.createSim({ save: good, seed: 2 }).serialize(); for (const k of ['money', 'served', 'earned', 'built', 'shifts', 'paid', 'up', 'stations', 'cash', 'rep', 'goals', 'outfit', 'outfits', 'joy']) if (JSON.stringify(again[k]) !== JSON.stringify(good[k])) fail('round trip differs in ' + k + ': ' + JSON.stringify(good[k]).slice(0, 90) + ' -> ' + JSON.stringify(again[k]).slice(0, 90));
   console.log('  ' + n + ' damaged saves tried');
 }
 

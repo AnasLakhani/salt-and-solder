@@ -76,17 +76,26 @@
     }
 
     // ---------- birds ----------
-    const PIM = { ...D.PLAYER, tint: 0, role: 'player' }, arg = { t: 0, dt: 0, speed: 0, carrying: false, mood: 'ok', work: false };
-    function makeBird(key, look) { const g = M.bird(look); g.scale.setScalar(.001); scene.add(g); return birds[key] = { g, k: 0, hide: 0, px: null, pz: 0, lx: 0, lz: 0, bub: null, bubName: '', dial: null, flash: 0, flashName: '', cols: 1, tipX: 0, tipY: 0, tipZ: 0 }; }
+    const SAID = 2.3, LOUD = { fed: 1.2, cross: 1.45 }, RIGHT = { x: Math.cos(YAW), z: -Math.sin(YAW) };   // seconds a parting face stays up; how much bigger an unhappy face is drawn; what is to the right on the screen
+    const PIM = { ...D.PLAYER, tint: 0, role: 'player', outfit: 'mender', boots: 0, pack: 0 }, arg = { t: 0, dt: 0, speed: 0, carrying: false, mood: 'ok', work: false };
+    function makeBird(key, look) { const g = M.bird(look); g.scale.setScalar(.001); scene.add(g); return birds[key] = { g, k: 0, hide: 0, px: null, pz: 0, lx: 0, lz: 0, bub: null, bubName: '', dial: null, face: null, faceName: '', faceK: 0, said: 0, cols: 1, tipX: 0, tipY: 0, tipZ: 0 }; }
     function stackAt(v, b, i) { // world position of slot i in what a bird carries, written to the view record
       const h = v.g.userData.hold, s = Math.sin(b.heading), c = Math.cos(b.heading), cols = v.cols, side = cols > 1 ? (i % 2 ? .26 : -.26) : 0; let y = h.y; for (let k = i % cols; k < i && k < b.carry.length; k += cols) y += (M.itemH[b.carry[k]] || .35) * .92; const w = Math.pow(i / cols | 0, 1.4) * .0058;
       v.tipX = b.x + s * h.z + c * side - v.lx * w; v.tipZ = b.z + c * h.z - s * side - v.lz * w; v.tipY = y; return v;
     }
+    // Pim's outfit and gear can change at any moment: swap the bird, keep everything else about it.
+    function dressPim(st) {
+      const boots = D.gear('boots', st.up.boots || 0), pack = D.gear('pack', st.up.pack || 0); if (PIM.outfit === st.outfit && PIM.boots === boots && PIM.pack === pack) return;
+      PIM.outfit = st.outfit; PIM.boots = boots; PIM.pack = pack; const v = birds.p; if (!v) return;
+      scene.remove(v.g); M.release(v.g); v.g = M.bird(PIM); v.k = .55; scene.add(v.g); const p = st.player; fx.burst('puff', p.x, .5, p.z, { n: 10 }); fx.burst('confetti', p.x, 1.5, p.z, { n: 22 }); fx.ring(p.x, p.z, SS.palette.yellow); sfx('goal', { pitch: 1.12 });
+    }
+    // how a customer's feelings look on the bird itself
+    const POSE = { fed: 'fed', cross: 'cross' }, poseOf = b => b.state === 'leave' && b.mood === 'glad' ? 'happy' : b.state === 'leave' && b.mood === 'fed' ? 'sad' : POSE[b.mood] || 'ok';
     function drawBird(key, b, look, dt, work) {
       const v = birds[key] || makeBird(key, look), g = v.g; v.seen = true; if (v.k < 1) { v.k = Math.min(1, v.k + dt * 4); g.scale.setScalar(Math.max(.001, back(v.k))); }
       g.position.set(b.x, 0, b.z); g.rotation.y = b.heading;
       if (v.px !== null && dt > 0) { const f = Math.min(1, dt * 9); v.lx += ((b.x - v.px) / dt - v.lx) * f; v.lz += ((b.z - v.pz) / dt - v.lz) * f; } v.px = b.x; v.pz = b.z;
-      arg.t = t; arg.dt = dt; arg.speed = b.speed || 0; arg.carrying = b.carry.length > 0; arg.mood = b.mood || 'ok'; arg.work = !!work; M.animate(g, arg);
+      arg.t = t; arg.dt = dt; arg.speed = b.speed || 0; arg.carrying = b.carry.length > 0; arg.mood = poseOf(b); arg.work = !!work; M.animate(g, arg);
       const n = b.carry.length - v.hide, bob = Math.abs(Math.sin(t * 11 + b.x)) * .035 * (b.speed || 0), tilt = Math.sin(t * 11 + b.x) * .02 * (b.speed || 0);
       for (let i = 0; i < n; i++) { stackAt(v, b, i); put(b.carry[i], v.tipX, v.tipY + bob, v.tipZ, b.heading, .92, 0, tilt); }
       _m.makeScale(1, 1, 1).setPosition(b.x, .018, b.z); if (blobs.count < 60) blobs.setMatrixAt(blobs.count++, _m); return v;
@@ -95,21 +104,28 @@
       if (name !== v.bubName) { if (v.bub) scene.remove(v.bub); v.bub = name ? M.bubble(name) : null; v.bubName = name; v.bubK = 0; if (v.bub) scene.add(v.bub); }
       if (v.bub) { v.bubK = Math.min(1, v.bubK + .09); if (!v.bub.userData.w) { v.bub.userData.w = v.bub.scale.x; v.bub.userData.h = v.bub.scale.y; } const b = Math.max(.01, back(v.bubK)); v.bub.scale.set(v.bub.userData.w * b, v.bub.userData.h * b, 1); v.bub.position.set(x, y + Math.sin(t * 3 + x) * .04, z); }
     }
+    // The mood itself: a little face beside the wish or over the head, and a big one on the way out.
+    function face(v, name, x, y, z, size) {
+      if (name !== v.faceName) { if (v.face) scene.remove(v.face); v.face = name ? M.mood(name) : null; v.faceName = name; v.faceK = 0; if (v.face) scene.add(v.face); }
+      if (v.face) { v.faceK = Math.min(1, v.faceK + .08); const b = Math.max(.01, back(v.faceK)) * size; v.face.scale.set(b, b, 1); v.face.position.set(x, y, z); }
+    }
     const undial = v => { if (v.dial) { scene.remove(v.dial); v.dial.userData.dispose(); v.dial = null; } }, shiftFull = c => { const i = sim.shiftInfo(c.id); return i ? Math.max(i.len, c.left) : c.left || 1; };
     function syncBirds(dt) {
       const st = S(); for (const k in birds) birds[k].seen = false; blobs.count = 0;
       const p = st.player; let work = false; if (p.speed < .1) for (const id in st.stations) { const s = st.stations[id]; if ((s.type === 'bench' && s.busy || s.type === 'till' && s.serving > 0) && Math.abs(p.x - s.x) < s.w / 2 + 1.1 && Math.abs(p.z - s.z) < s.d / 2 + 1.5) work = true; }
-      player = drawBird('p', p, PIM, dt, work); player.cols = p.cap > 6 ? 2 : 1; const crewCols = 3 + (st.up.crewPack || 0) > 6 ? 2 : 1; if (!playingNow) stroll(dt);
+      dressPim(st); player = drawBird('p', p, PIM, dt, work); player.cols = p.cap > 6 ? 2 : 1; const crewCols = 3 + (st.up.crewPack || 0) > 6 ? 2 : 1; if (!playingNow) stroll(dt);
       for (const c of st.staff) {
         const look = birds['s' + c.id] ? null : { species: c.species, acc: c.acc, tint: 1, role: c.role }, tl = c.role === 'tiller' && D.UNLOCKS.find(u => u.id === c.id), s = tl && st.stations[tl.till], v = drawBird('s' + c.id, c, look, dt, s && s.serving > 0 && !c.off); v.cols = crewCols;
         if (c.off) { undial(v); continue; } if (!v.dial) { v.dial = M.dial(); scene.add(v.dial); } // how much of the shift is left
         const late = c.left <= 30, q = late ? .66 + Math.max(0, Math.sin(t * 6)) * .1 : .66; v.dial.userData.set(c.left, shiftFull(c)); v.dial.scale.set(q, q, 1); v.dial.position.set(c.x, (v.g.userData.height || 1.25) + .5, c.z); v.dial.visible = playingNow;
       }
       for (const c of st.customers) {
-        const v = drawBird('c' + c.id, c, c, dt, false); let name = ''; if (v.flash > 0) { v.flash -= dt; name = v.flashName; } else if (c.state === 'wait' && c.want) name = c.count > 1 ? c.want + '*' + c.count : c.want;
-        bubble(v, name, c.x, (v.g.userData.height || 1.25) + .52, c.z);
+        const v = drawBird('c' + c.id, c, c, dt, false), top = v.g.userData.height || 1.25, wish = c.state === 'wait' && c.want ? c.count > 1 ? c.want + '*' + c.count : c.want : '';
+        bubble(v, wish, c.x, top + .52, c.z);
+        if (v.said > 0) { v.said -= dt; const k = SAID - v.said; face(v, v.said > 0 ? c.mood : '', c.x, top + .42 + Math.min(1, k * 1.4) * .3, c.z, .82 * Math.min(1, v.said * 5)); }
+        else if (wish) face(v, c.mood, c.x + RIGHT.x * .43, top + .86, c.z + RIGHT.z * .43, .56 * (LOUD[c.mood] || 1)); else face(v, c.state === 'queue' || c.state === 'pay' ? c.mood : '', c.x, top + .36, c.z, .6 * (LOUD[c.mood] || 1));
       }
-      for (const k in birds) { const v = birds[k]; if (!v.seen) { undial(v); if (v.bub) { scene.remove(v.bub); v.bub = null; v.bubName = ''; } v.k -= dt * 5; if (v.k <= 0) { scene.remove(v.g); M.release(v.g); delete birds[k]; } else v.g.scale.setScalar(Math.max(.001, v.k)); } }
+      for (const k in birds) { const v = birds[k]; if (!v.seen) { undial(v); if (v.bub) { scene.remove(v.bub); v.bub = null; v.bubName = ''; } face(v, ''); v.k -= dt * 5; if (v.k <= 0) { scene.remove(v.g); M.release(v.g); delete birds[k]; } else v.g.scale.setScalar(Math.max(.001, v.k)); } }
       blobs.instanceMatrix.needsUpdate = true;
     }
     // ---------- title screen life: birds out for a walk ----------
@@ -140,7 +156,7 @@
         if (e.who === 'player') { run = runT > 0 ? run + 1 : 0; runT = .7; sfx('drop', { pitch: 1 + Math.min(run, 12) * .035, vol: .8 }); } else { const h = hear(b.x, b.z); if (h > .3) sfx('drop', { vol: .15 * h }); }
       },
       mend(e) { const sv = stations[e.station]; if (!sv) return; const s = S().stations[e.station], to = slotPos(sv, 'out', s.out - 1), h = hear(sv.x, sv.z); sv.hide.out++; fly(e.kind, sv.x, .95, sv.z, to, { d: .34, up: .8, s0: .4, s1: to.s, spin: 6.283, land: () => { sv.hide.out = Math.max(0, sv.hide.out - 1); } }); if (h > .05) { fx.burst('sparkle', sv.x, 1.2, sv.z, { n: 6 }); sfx('mend', { vol: .5 * h }); } },
-      sale(e) { const h = hear(e.x, e.z), d = D.STATIONS[e.till]; if (d) for (let i = 0; i < Math.min(5, 1 + e.items); i++) fly('coin', e.x, 1, e.z, { x: d.cash.x, y: .2, z: d.cash.z }, { delay: i * .05, d: .36, up: 1, spin: 9 }); UI()?.float('+' + SS.fmt(e.amount), e.x, 1.9, e.z, e.ferry ? 'ferry' : 'sale'); if (h > .05) sfx('till', { vol: .55 * h }); },
+      sale(e) { const h = hear(e.x, e.z), d = D.STATIONS[e.till]; if (d) for (let i = 0; i < Math.min(5, 1 + e.items); i++) fly('coin', e.x, 1, e.z, { x: d.cash.x, y: .2, z: d.cash.z }, { delay: i * .05, d: .36, up: 1, spin: 9 }); UI()?.float('+' + SS.fmt(e.amount - e.tip), e.x, 1.9, e.z, e.ferry ? 'ferry' : 'sale'); if (e.tip) cue(.55, () => { UI()?.float('Tip +' + SS.fmt(e.tip), e.x, 1.15, e.z, 'tip'); if (h > .3) sfx('coin', { vol: .3 * h, pitch: 1.5 }); }); if (h > .05) sfx('till', { vol: .55 * h }); },
       cash(e) { const p = S().player, near = Math.hypot(p.x - e.x, p.z - e.z) < 4; if (near) { const n = Math.min(16, 3 + Math.sqrt(e.amount) | 0); for (let i = 0; i < n; i++) fly('coin', e.x + (Math.random() - .5) * .8, .2 + Math.random() * .3, e.z + (Math.random() - .5) * .6, live, { delay: i * .028, d: .3, up: .9, s1: .5, spin: 8, land: () => { sfx('coin', { pitch: 1 + (coinRun = (coinRun + 1) % 14) * .045, vol: .5 }); } }); UI()?.float('+' + SS.fmt(e.amount), p.x, 2.3, p.z, 'cash'); fx.burst('coin', e.x, .5, e.z, { n: 5 }); } },
       spend(e) { const p = S().player, v = pads[e.pad]; if (!v || spendT > 0) return; spendT = .045; fly('coin', p.x, 1, p.z, { x: v.g.position.x + (Math.random() - .5) * .9, y: .05, z: v.g.position.z + (Math.random() - .5) * .9 }, { d: .26, up: .8, spin: 8, s1: .7 }); sfx('spend', { vol: .5 }); },
       built(e) { if (D.STATIONS[e.id]) addStation(e.id, true); fx.burst('puff', e.x, .3, e.z, { n: 16 }); fx.burst('confetti', e.x, 1.2, e.z, { n: 18 }); fx.ring(e.x, e.z, SS.palette.yellow); if (e.kind !== 'zone' && e.kind !== 'beacon') sfx('build'); },
@@ -156,7 +172,12 @@
       ferry(e) { if (e.phase === 'arriving') sfx('ferry', { vol: .8 }); if (e.phase === 'bonus') { sfx('level'); const p = S().player; fx.burst('confetti', p.x, 1.6, p.z, { n: 30 }); } },
       bottle(e) { const p = S().player; if (e.phase === 'take') { sfx('bottle'); fx.burst('splash', p.x, .4, p.z, { n: 8 }); fx.burst('sparkle', p.x, 1.2, p.z, { n: 14 }); if (e.coins) UI()?.float('+' + SS.fmt(e.coins), p.x, 2.2, p.z, 'cash'); } },
       boost(e) { if (e.on) sfx('boost'); },
-      mood(e) { const v = birds['c' + e.id]; if (v) { v.flash = 1.5; v.flashName = e.mood === 'happy' ? 'heart' : 'sad'; } const h = hear(e.x, e.z); if (h > .2) sfx(e.mood === 'happy' ? 'happy' : 'sad', { vol: .32 * h, pitch: .9 + Math.random() * .25 }); if (e.mood === 'happy' && h > .2) fx.burst('heart', e.x, 1.5, e.z, { n: 2 }); },
+      mood(e) { const h = hear(e.x, e.z); if (e.mood === 'cross' && h > .2) sfx('sad', { vol: .16 * h, pitch: 1.25 }); },
+      rate(e) { // a customer has made up their mind about the shop
+        const v = birds['c' + e.id], h = hear(e.x, e.z), glad = e.mood === 'glad'; if (v) { v.said = SAID; face(v, ''); }
+        if (h > .2 && e.mood !== 'fine') sfx(glad ? 'happy' : 'sad', { vol: .32 * h, pitch: .9 + Math.random() * .25 }); if (glad && h > .2) fx.burst('heart', e.x, 1.5, e.z, { n: 3 });
+      },
+      outfit(e) { if (e.bought) { const p = S().player; sfx('level', { vol: .8, pitch: 1.12 }); fx.burst('heart', p.x, 1.7, p.z, { n: 5 }); } },
       full() { sfx('full', { vol: .6 }); },
       upgrade() { const p = S().player; sfx('level', { vol: .5, pitch: 1.2 }); fx.burst('sparkle', p.x, 1.4, p.z, { n: 12 }); },
       finale() { finale(); },
@@ -194,6 +215,36 @@
     }
     function resize() { W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight; const a = W / H, k = 2 * Math.tan(FOV * Math.PI / 360); dist = clamp(Math.max(12.6 / k, 9.6 / (k * a)), 19, 40); camera.aspect = a; camera.updateProjectionMatrix(); setRes(); }
     function setRes(step = slow) { const cap = settings.quality === 'low' ? 1.25 : 2; dpr = Math.min(globalThis.devicePixelRatio || 1, cap) * [1, .85, .7, .6][step]; renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); }
+
+    // ---------- portraits for the menus: Pim turning on a little stage, a customer's face ----------
+    // Drawn with the game's own renderer into a corner of the picture, just before the harbour is painted over it, and copied to the menu's canvas from there. So there is one graphics context and one set of
+    // models. The booth has the same kinds of light and fog as the harbour, which lets it use the same shaders. o: {turn: radians, 0 faces you; mood; zoom; frame: 'full' or 'head'; live: ask again every frame and it moves}
+    const asks = new Map(), sitters = new Map(), STAGE = .23; let booth = null, restT = 0;
+    function portrait(cv, look, o = {}) { asks.set(cv, { look, o }); }
+    function makeBooth() {
+      const s = new THREE.Scene(), P = SS.palette, air = '#a9dcd8', cam = new THREE.PerspectiveCamera(24, 1, .5, 60), sun = new THREE.DirectionalLight(K.col('#ffe9c4'), 1.9), hemi = new THREE.HemisphereLight(K.col('#d8f0f4'), K.col('#c9966a'), .75), turn = (g, x, y, z) => K.at(g, x, y, z);
+      s.background = new THREE.Color(air); s.fog = new THREE.Fog(air, 60, 230); sun.position.set(3.4, 6.2, 6); sun.castShadow = true; sun.shadow.mapSize.set(512, 512); sun.shadow.bias = -.0005; sun.shadow.normalBias = .022; Object.assign(sun.shadow.camera, { left: -2.8, right: 2.8, top: 2.8, bottom: -2.8, near: 1, far: 18 }); s.add(sun, sun.target, hemi);
+      const waves = (y, z, r, hex, x0) => [turn(K.paint(new THREE.PlaneGeometry(12, 2), hex), 0, y - 1, z), ...Array.from({ length: Math.ceil(12 / (r * 1.8)) }, (_, i) => turn(K.paint(new THREE.CircleGeometry(r, 20), hex), -6 + x0 + i * r * 1.8, y - r * .35, z))];
+      const set = K.mesh(K.merge([turn(K.paint(new THREE.CircleGeometry(1.5, 56), P.cream), 0, 1.18, -2.6), ...waves(.56, -2.3, .3, P.seaLight, 0), ...waves(.3, -2.1, .34, P.sea, .3)]), { cast: false });   // a paper sun and two rows of painted waves
+      const stand = K.mesh(K.merge([turn(K.cyl(1.0, 1.06, .2, P.red, { r: .04, seg: 48 }), 0, .1, 0), turn(K.cyl(.93, .93, .05, P.plank, { r: .015, seg: 48 }), 0, .205, 0), K.at(K.torus(1.05, .03, P.cream, { seg: 48, rows: 6 }), 0, .1, 0, Math.PI / 2)])); s.add(set, stand);
+      return { s, cam, set, stand };
+    }
+    function takePortraits(dt) {
+      for (const [cv, q] of sitters) if (t - q.at > 1) { booth.s.remove(q.g); M.release(q.g); sitters.delete(cv); }
+      if (!asks.size) return; restT--; let live = false; for (const q of asks.values()) if (q.o.live) live = true;
+      for (const [cv, q] of asks) if (q.o.live || restT <= 0) { asks.delete(cv); shoot(cv, q, dt); if (!q.o.live) { restT = 3; if (!live) break; } }
+    }
+    function shoot(cv, { look, o }, dt) {
+      if (!cv.width || !cv.height) return; if (!booth) booth = makeBooth();
+      const key = [look.species, look.acc, look.tint, look.role, look.outfit, look.boots, look.pack].join('|'); let q = sitters.get(cv);
+      if (!q || q.key !== key) { if (q) { booth.s.remove(q.g); M.release(q.g); } q = { key, g: M.bird(look), at: 0, k: q ? .8 : 1 }; booth.s.add(q.g); sitters.set(cv, q); }
+      for (const v of sitters.values()) v.g.visible = v === q; q.at = o.live ? t : -9; q.k = Math.min(1, q.k + dt * 4); const g = q.g, tall = g.userData.height || 1.25;
+      g.position.y = STAGE; g.rotation.y = o.turn ?? .5; g.scale.setScalar(o.live ? back(q.k) : 1); arg.t = t; arg.dt = o.live ? dt : .01; arg.speed = 0; arg.carrying = false; arg.mood = o.mood || 'ok'; arg.work = false; M.animate(g, arg);
+      const head = o.frame === 'head', cam = booth.cam; cam.aspect = cv.width / cv.height; cam.fov = (head ? 13 : 22) / (o.zoom || 1); cam.position.set(0, (head ? tall : .9) + .75, 6.4); cam.lookAt(0, head ? tall + STAGE - .42 : .94, 0); cam.updateProjectionMatrix(); booth.set.position.y = head ? tall - .8 : 0;
+      const k = Math.min(1, canvas.width / cv.width, canvas.height / cv.height), w = Math.floor(cv.width * k), h = Math.floor(cv.height * k), r = renderer.getPixelRatio();
+      renderer.setViewport(0, 0, w / r, h / r); renderer.setScissor(0, 0, w / r, h / r); renderer.setScissorTest(true); renderer.render(booth.s, cam); renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
+      cv.getContext('2d').drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, cv.width, cv.height); cv.dataset.drawn = '1';
+    }
 
     // ---------- goal arrow ----------
     const scr = { x: 0, y: 0, on: false }, edge = { x: 0, y: 0, angle: 0 };
@@ -241,7 +292,7 @@
     }
     let stepT = 0;
     function update(dt, playing) {
-      if (playing) playingNow = true; pace(dt);
+      if (playing) playingNow = true; pace(dt); takePortraits(dt);
       t += dt; runT -= dt; spendT -= dt; const st = S(), p = st.player; live.x = p.x; live.y = 1; live.z = p.z; for (const k in goods) goods[k].count = 0;
       syncStations(dt); syncPads(dt); syncBirds(dt); syncSigns(dt); runFlights(dt);
       for (const k in goods) { const g = goods[k]; g.instanceMatrix.updateRange.count = g.count * 16; g.instanceMatrix.needsUpdate = true; g.visible = g.count > 0; }
@@ -252,7 +303,7 @@
     addEventListener('resize', resize); canvas.addEventListener('wheel', e => { e.preventDefault(); zoom = clamp(zoom * (1 + Math.sign(e.deltaY) * .07), .72, 1.45); }, { passive: false });
     rebuild(); resize(); titleShot(true);
     return {
-      update, rebuild, resize, project, renderer, camera, titleShot, stage, look,
+      update, rebuild, resize, project, portrait, renderer, camera, titleShot, stage, look,
       get world() { return world; }, get scene() { return scene; }, get cinematic() { return shotNow.w > .35 || !!pan; }, get staged() { return playingNow && shotNow.goal > 0; },
       begin() { release(2.2); }, setQuality(q) { slow = 0; trial = null; heldAt = 0; frame = 1 / 60; setRes(); world.setQuality(q); },
       toWorld(v, out) { const s = Math.sin(YAW), c = Math.cos(YAW); out.x = c * v.x + s * v.y; out.z = -s * v.x + c * v.y; return out; },

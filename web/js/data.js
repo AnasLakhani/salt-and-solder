@@ -7,12 +7,12 @@
   // --- Products. price in coins, mend in seconds per unit. (TUNE price, mend)
   D.ITEMS = {
     salvage: { name: 'Salvage', plural: 'salvage' },
-    radio:   { name: 'Radio', plural: 'radios', price: 6, mend: 1.7 },
-    lamp:    { name: 'Storm lamp', plural: 'storm lamps', price: 10, mend: 2.1 },
-    camera:  { name: 'Box camera', plural: 'box cameras', price: 19, mend: 2.6 },
-    gram:    { name: 'Record player', plural: 'record players', price: 34, mend: 3.2 },
-    telly:   { name: 'Little telly', plural: 'little tellies', price: 56, mend: 3.8 },
-    robot:   { name: 'Wind-up robot', plural: 'wind-up robots', price: 100, mend: 4.6 },
+    radio:   { name: 'Radio', plural: 'radios', price: 12, mend: 4 },
+    lamp:    { name: 'Storm lamp', plural: 'storm lamps', price: 20, mend: 5.5 },
+    camera:  { name: 'Box camera', plural: 'box cameras', price: 37, mend: 7.5 },
+    gram:    { name: 'Record player', plural: 'record players', price: 64, mend: 9.5 },
+    telly:   { name: 'Little telly', plural: 'little tellies', price: 105, mend: 12 },
+    robot:   { name: 'Wind-up robot', plural: 'wind-up robots', price: 190, mend: 14.5 },
   };
   D.PRODUCTS = ['radio', 'lamp', 'camera', 'gram', 'telly', 'robot'];
 
@@ -30,7 +30,7 @@
 
   // --- Stations. x,z = centre; w = size along x; d = size along z (collision footprint). FROZEN positions, TUNE caps/rates.
   D.STATIONS = {
-    dockA:      { type: 'dock', zone: 'A', x: -9.1, z: -1.5, w: 1.4, d: 3.4, cap: 12, rate: 1.3 },
+    dockA:      { type: 'dock', zone: 'A', x: -9.1, z: -1.5, w: 1.4, d: 3.4, cap: 12, rate: .6 },
     bin:        { type: 'bin', zone: 'A', x: -9.2, z: 3.2, w: 1.0, d: 1.0 },
     benchRadio: { type: 'bench', item: 'radio', zone: 'A', x: -4.8, z: -5.7, w: 2.6, d: 1.3, capIn: 8, capOut: 8 },
     benchLamp:  { type: 'bench', item: 'lamp', zone: 'A', x: -0.4, z: -5.7, w: 2.6, d: 1.3, capIn: 8, capOut: 8 },
@@ -46,7 +46,7 @@
     benchRobot: { type: 'bench', item: 'robot', zone: 'C', x: 32.2, z: -5.7, w: 2.6, d: 1.3, capIn: 8, capOut: 8 },
     dispTelly:  { type: 'display', item: 'telly', zone: 'C', x: 27.6, z: 0.8, w: 2.8, d: 1.5, cap: 6 },
     dispRobot:  { type: 'display', item: 'robot', zone: 'C', x: 32.2, z: 0.8, w: 2.8, d: 1.5, cap: 6 },
-    dockC:      { type: 'dock', zone: 'C', x: 39.1, z: -1.5, w: 1.4, d: 3.4, cap: 12, rate: 1.3 },
+    dockC:      { type: 'dock', zone: 'C', x: 39.1, z: -1.5, w: 1.4, d: 3.4, cap: 12, rate: .6 },
   };
   D.START = { money: 25, built: ['dockA', 'bin', 'benchRadio', 'tillA'], player: { x: -5, z: 3.6 } }; // TUNE money
 
@@ -57,7 +57,7 @@
     { id: 'benchLamp', kind: 'station', cost: 160, needs: ['dispRadio'], minServed: 3, name: 'Lamp bench' },
     { id: 'dispLamp', kind: 'station', cost: 130, needs: ['benchLamp'], name: 'Lamp shelf' },
     { id: 'hand1', kind: 'hire', role: 'hand', cost: 310, at: { x: -7.0, z: 4.0 }, needs: ['dispLamp'], name: 'Hire Bosun' },
-    { id: 'zoneB', kind: 'zone', zone: 'B', cost: 770, at: { x: 7.0, z: 2.6 }, needs: ['hand1'], name: 'The Boardwalk' },
+    { id: 'zoneB', kind: 'zone', zone: 'B', cost: 720, at: { x: 7.0, z: 2.6 }, needs: ['hand1'], name: 'The Boardwalk' },
     { id: 'benchCamera', kind: 'station', cost: 360, needs: ['zoneB'], name: 'Camera bench' },
     { id: 'dispCamera', kind: 'station', cost: 220, needs: ['benchCamera'], name: 'Camera shelf' },
     { id: 'hand2', kind: 'hire', role: 'hand', cost: 480, at: { x: 9.6, z: 4.2 }, needs: ['dispCamera'], name: 'Hire Dab' },
@@ -75,7 +75,7 @@
     { id: 'benchRobot', kind: 'station', cost: 6000, needs: ['dockC'], name: 'Robot bench' },
     { id: 'dispRobot', kind: 'station', cost: 4800, needs: ['benchRobot'], name: 'Robot shelf' },
     { id: 'hand4', kind: 'hire', role: 'hand', cost: 7500, at: { x: 30.2, z: 4.2 }, needs: ['dispRobot'], name: 'Hire Wick' },
-    { id: 'beacon', kind: 'beacon', cost: 16500, at: { x: 36.4, z: -4.4 }, needs: ['dispRobot'], name: 'Relight the lighthouse' },
+    { id: 'beacon', kind: 'beacon', cost: 14500, at: { x: 36.4, z: -4.4 }, needs: ['dispRobot'], name: 'Relight the lighthouse' },
   ];
   D.PAD = 1.7; // pad side length
 
@@ -87,12 +87,43 @@
     solder:    { name: 'Hotter irons', who: 'shop', desc: 'Benches mend 20% faster', max: 6, base: 75, mult: 2.15, step: 0.2 },
     shelf:     { name: 'Deeper shelves', who: 'shop', desc: 'Every shelf holds 2 more', max: 4, base: 120, mult: 2.2, step: 2 },
     tide:      { name: 'Stronger tide', who: 'shop', desc: 'Salvage lands 25% faster', max: 4, base: 110, mult: 2.1, step: 0.25 },
-    paint:     { name: 'Fresh paint', who: 'shop', desc: '12% more visitors', max: 6, base: 115, mult: 2.35, step: 0.12 },
+    lemonade:  { name: 'Free lemonade', who: 'shop', desc: 'Customers wait 10% longer', max: 5, base: 90, mult: 2.2, step: 0.1 },
+    paint:     { name: 'Fresh paint', who: 'shop', desc: '8% more visitors', max: 6, base: 115, mult: 2.35, step: 0.08 },
     crewBoots: { name: 'Brisk crew', who: 'crew', desc: 'Crew walk 10% faster', max: 5, base: 130, mult: 2.3, step: 0.1, needs: 'hand1' },
     crewPack:  { name: 'Strong wings', who: 'crew', desc: 'Crew carry 1 more', max: 5, base: 140, mult: 2.3, step: 1, needs: 'hand1' },
     quickTill: { name: 'Nimble tills', who: 'crew', desc: 'Checkout 20% faster', max: 4, base: 170, mult: 2.3, step: 0.2, needs: 'tillerA' },
     crewShift: { name: 'Longer shifts', who: 'crew', desc: 'Crew stay 1 minute longer', max: 5, base: 120, mult: 2.1, step: 60, needs: 'tillerA' },
   };
+
+  // --- What Pim wears. Bought in the ledger. Every outfit Pim owns keeps its perk, whichever one is on. (TUNE cost, perk.by)
+  D.OUTFITS = [
+    { id: 'mender', name: 'Mender', cost: 0, desc: 'Mustard apron, trusty tool belt', perk: null, note: 'Where it all began' },
+    { id: 'deckhand', name: 'Deckhand', cost: 100, desc: 'Striped jersey, clean white cap', perk: { id: 'speed', by: .06 }, note: 'Waddle 6% faster' },
+    { id: 'rain', name: 'Rain gear', cost: 400, desc: 'Yellow oilskins for wet salvage', perk: { id: 'tide', by: .15 }, note: 'Salvage lands 15% faster' },
+    { id: 'diver', name: 'Diver', cost: 1200, desc: 'Copper helmet, canvas suit', perk: { id: 'carry', by: 1 }, note: 'Carry 1 more' },
+    { id: 'captain', name: 'Captain', cost: 2800, desc: 'Navy coat, eight brass buttons', perk: { id: 'crew', by: .1 }, note: 'Crew walk 10% faster' },
+    { id: 'pirate', name: 'Pirate', cost: 5500, desc: 'Big hat, borrowed eye patch', perk: { id: 'boost', by: 15 }, note: 'Bottled boosts last 15 seconds longer' },
+    { id: 'robot', name: 'Tin robot', cost: 9500, desc: 'Riveted suit with a working key', perk: { id: 'help', by: .4 }, note: 'Benches beside Pim mend 40% faster' },
+    { id: 'royal', name: 'Pier royalty', cost: 18000, desc: 'A crown, a cape, good posture', perk: { id: 'tips', by: 1 }, note: 'Glad customers tip double' },
+    { id: 'keeper', name: 'Lightkeeper', cost: 0, needs: 'beacon', desc: 'Gran\u2019s own coat, buttons polished', perk: { id: 'patience', by: .2 }, note: 'Customers wait 20% longer' },
+  ];
+  // Pim's own two upgrades can be seen as well: `from` is the level at which each look starts.
+  D.GEAR = {
+    pack: { from: [0, 1, 3, 6], names: ['No pack', 'Satchel', 'Rucksack', 'Brass-framed pack'] },
+    boots: { from: [0, 1, 3, 5], names: ['Bare feet', 'Yellow wellies', 'Red wellies', 'Golden wellies'] },
+  };
+  D.gear = (id, level) => { const f = D.GEAR[id].from; let i = f.length - 1; while (i > 0 && level < f[i]) i--; return i; };
+
+  // --- How customers feel, happiest first: a mood lasts until joy (1 to 0) drops below `from`. `rep` is what a sale in that mood does for the shop's name.
+  D.MOODS = [
+    { id: 'glad', from: .72, rep: 2, name: 'Glad' }, { id: 'fine', from: .46, rep: 1, name: 'Fine' },
+    { id: 'fed', from: .2, rep: 0, name: 'Fed up' }, { id: 'cross', from: 0, rep: 0, name: 'Cross' },
+  ];
+  D.SAYS = { // what a customer says on the way out; %s is what they came for
+    quick: 'In and out in no time', all: 'Found everything I wanted', shelf: 'Had to wait for the %s', line: 'That line was slow',
+    gone: 'They ran out of %s', none: 'Went home without any %s', left: 'Gave up waiting in line',
+  };
+  D.DAY = 420; // seconds from one sunrise to the next
 
   // --- Crew.
   D.CREW = {
@@ -115,7 +146,7 @@
     { id: 'g_cash', type: 'cash', target: 1, at: 'tillA', text: 'Scoop up your takings' },
   ];
 
-  // --- Reputation. Level up after `need(level)` more happy customers. (TUNE)
+  // --- Reputation. A glad customer counts for two, a fine one for one; level up at `need(level)`. (TUNE)
   D.REP = { need: l => Math.round(7 * Math.pow(1.5, l - 1)), max: 12 };
   D.POSTCARDS = { // shown on reaching that reputation level
     2: { from: 'Odile, ferry pilot', text: 'Your radio reached my wheelhouse loud and clear. First voice from that pier in years. I will steer a boatload your way.' },

@@ -10,7 +10,7 @@ It runs on phones, tablets and computers. There are no ads, no accounts and noth
 
 | | | | |
 | --- | --- | --- | --- |
-| ![Mend what the tide brings in](store/google-play/phone/1-shop.jpg) | ![Keep the shelves full](store/google-play/phone/2-shelves.jpg) | ![Hire a crew](store/google-play/phone/4-crew.jpg) | ![Relight the lighthouse](store/google-play/phone/8-light.jpg) |
+| ![Mend what the tide brings in](store/google-play/phone/1-shop.jpg) | ![Keep them smiling](store/google-play/phone/2-joy.jpg) | ![Dress up for the job](store/google-play/phone/3-outfits.jpg) | ![Relight the lighthouse](store/google-play/phone/8-light.jpg) |
 
 ## How to play
 
@@ -21,7 +21,9 @@ Drag anywhere to walk, or use the arrow keys or WASD. Stand close to something a
 3. Carry the finished goods to their shelf.
 4. Stand behind the till to serve.
 
-Customers want one, two or three things at a time, and will ask you to please hurry. Spend the coins on benches, decks, upgrades and a crew. The crew works five-minute shifts.
+Customers want one, two or three things at a time. The face over their head says how they feel: glad ones tip, and cross ones go home and tell their friends. Nights are quiet, so use them to catch up.
+
+Spend the coins on benches, decks, upgrades, a crew and new outfits for Pim. The crew works five-minute shifts. Press **Pause** (or P) whenever you need a break.
 
 ## Run it yourself
 

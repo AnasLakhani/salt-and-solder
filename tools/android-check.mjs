@@ -82,6 +82,13 @@ try {
 
   await sh('cmd window user-rotation lock 1'); await soon('turning the phone turns the game', () => js('innerWidth > innerHeight && window.same === 1')); await sh('cmd window user-rotation lock 0'); await soon('and it turns back', () => js('innerWidth < innerHeight && window.same === 1'));
 
+  await tap('Outfits', `document.querySelector('[data-act=outfits]')`, 'a tap on Outfits opens the wardrobe', () => js(`!!document.querySelector('.ledger .stage canvas')`)); await js(paint(true)); // the picture of Pim is copied out of the 3D one, which not every phone does the same way
+  await soon('and Pim stands in it', () => js(`(() => { const c = document.querySelector('.stage canvas'), seen = new Set(); if (c.dataset.drawn !== '1') return false; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < d.length; i += 148) seen.add((d[i] >> 4) * 256 + (d[i + 1] >> 4) * 16 + (d[i + 2] >> 4)); return seen.size > 40 && seen.size + ' colours'; })()`), 60); await js(paint(false));
+  await back(); await soon('back closes it', () => js(`!document.querySelector('.ledger')`));
+
+  await sh('input keyevent 3'); await soon('the home button leaves the app', elsewhere); await start(); await soon('back from the home screen, the shop is paused', () => js(`!document.hidden && window.same === 1 && !!document.querySelector('.settings')`)); const still = await js('SS.game.sim.state.time');
+  await tap('Resume', `[...document.querySelectorAll('.settings button')].find(b => /Resume/.test(b.textContent))`, 'and Resume carries on', () => js(`!document.querySelector('.settings') && SS.game.sim.state.time > ${still}`));
+
   await back(); await soon('back pauses the game', () => js(`!!document.querySelector('.settings')`)); const coins = await js('SS.game.sim.state.money');
   await back(); await soon('back again leaves the app', elsewhere); await soon('away, it is silent', () => js(`document.hidden && SS.game.audio.stats().state !== 'running'`));
   await soon('the app keeps its own copy of the shop', async () => (await shelf())?.sim.money === coins && `${coins} coins`); await start(); await soon('coming back finds the same game', () => js(`window.same === 1 && !document.hidden && SS.game.sim.state.money === ${coins}`));
