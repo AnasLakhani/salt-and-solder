@@ -106,7 +106,7 @@
     }
     // The mood itself: a little face beside the wish or over the head, and a big one on the way out.
     function face(v, name, x, y, z, size) {
-      if (name !== v.faceName) { if (v.face) scene.remove(v.face); v.face = name ? (M.mood || M.bubble)(name) : null; v.faceName = name; v.faceK = 0; if (v.face) scene.add(v.face); }
+      if (name !== v.faceName) { if (v.face) scene.remove(v.face); v.face = name ? M.mood(name) : null; v.faceName = name; v.faceK = 0; if (v.face) scene.add(v.face); }
       if (v.face) { v.faceK = Math.min(1, v.faceK + .08); const b = Math.max(.01, back(v.faceK)) * size; v.face.scale.set(b, b, 1); v.face.position.set(x, y, z); }
     }
     const undial = v => { if (v.dial) { scene.remove(v.dial); v.dial.userData.dispose(); v.dial = null; } }, shiftFull = c => { const i = sim.shiftInfo(c.id); return i ? Math.max(i.len, c.left) : c.left || 1; };
