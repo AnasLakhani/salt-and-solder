@@ -10,7 +10,7 @@ It runs on phones, tablets and computers. There are no ads, no accounts and noth
 
 | | | | |
 | --- | --- | --- | --- |
-| ![Mend what the tide brings in](store/google-play/phone/1-shop.jpg) | ![Keep the shelves full](store/google-play/phone/2-shelves.jpg) | ![Hire a crew](store/google-play/phone/4-crew.jpg) | ![Relight the lighthouse](store/google-play/phone/8-light.jpg) |
+| ![Mend what the tide brings in](store/google-play/phone/1-shop.jpg) | ![Keep them smiling](store/google-play/phone/2-joy.jpg) | ![Dress up for the job](store/google-play/phone/3-outfits.jpg) | ![Relight the lighthouse](store/google-play/phone/8-light.jpg) |
 
 ## How to play
 

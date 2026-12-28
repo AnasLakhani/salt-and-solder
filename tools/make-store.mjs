@@ -12,7 +12,7 @@ const sizes = {
 const captions = [
   ['shop', 'sea', 'Mend what the tide brings in', 'Run a little repair shop on the pier'],
   ['joy', 'red', 'Keep them smiling', 'Glad customers tip, cross ones go home'],
-  ['outfits', 'sun', 'Dress up for the job', 'Nine outfits, and every one helps'],
+  ['outfits', 'sun', 'Dress up for the job', 'Nine outfits, and each new one helps'],
   ['shelves', 'mint', 'Keep the shelves full', 'Some want one, some want three'],
   ['ferry', 'navy', 'Meet the ferry', 'When it docks, everybody shops'],
   ['crew', 'sun', 'Hire a crew', 'They work in shifts, so call them back'],

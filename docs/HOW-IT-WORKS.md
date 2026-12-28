@@ -50,7 +50,7 @@ All of them are in `data.js`, or at the top of `sim.js`.
 * **Moods.** A customer's joy runs from 1 down to 0. Standing at a bare shelf takes it away, and so does a slow line. It shows as a face: glad, fine, fed up, cross. Some birds are in more of a hurry than others.
 * **Patience.** A customer who has waited a while calls out, then again later. If the shelf stays empty they give up on that item, and a till queue that never moves sends them home.
 * **The score.** Everybody who leaves has their say, and the score out of 100 follows the last fifteen or so. Glad customers tip a fifth and count double for the star. Below 50, fewer come.
-* **Outfits.** Nine of them. Each has a perk, and an outfit Pim owns keeps its perk whichever one is on. Pim's pack and boots change with their upgrades.
+* **Outfits.** Nine of them. All but the first have a perk, and an outfit Pim owns keeps its perk whichever one is on. Pim's pack and boots change with their upgrades.
 * **Shifts.** A crew member works for five minutes, goes home, and comes back when paid. The "Longer shifts" upgrade adds time.
 * **Day and night.** One day in the harbour lasts seven minutes.
 * **While you are away.** The crew earns a little, for two hours at most.
