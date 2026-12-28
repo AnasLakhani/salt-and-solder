@@ -34,6 +34,11 @@ final class PlayTest: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         check("and turns back", soon { self.page.frame.width < self.page.frame.height })
 
+        page.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Outfits'")).firstMatch.tap()
+        XCTAssertTrue(page.buttons["Close"].waitForExistence(timeout: 30))
+        look("Pim stands in the wardrobe")
+        page.buttons["Close"].tap()
+
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 30) || app.wait(for: .runningBackgroundSuspended, timeout: 30))
         app.activate()

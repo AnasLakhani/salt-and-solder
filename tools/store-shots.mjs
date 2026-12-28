@@ -13,6 +13,8 @@ export const scenes = {
   joy: { seed: 'b', time: .4, wear: 'deckhand', at: [-7.6, 2.7], face: .35, warm: 6, fill: `S.customers.filter(c => c.state === 'wait' && c.want === 'radio').length >= 5`, js: `S.player.carry = ['radio', 'radio', 'radio'];`, hold: `S.stations.dispRadio.stock = 0; for (const h of S.staff) h.carry.length = 0; S.customers.filter(c => c.state === 'wait' && c.want === 'radio').sort((a, b) => a.id - b.id).forEach((c, i) => { c.joy = [.12, .95, .32, .6][i % 4]; c.count = 1; c._wait = 20; });`, cam: { tall: [[-11.4, 7.2, 14.6], [-4.9, 1.5, .5], 36], wide: [[-12, 6.4, 13.4], [-2.6, 1.6, 0], 34] } },
   // the crew page of the ledger
   crew: { seed: 'end', time: .4, money: 940, at: [13.5, 3.6], warm: 3, keep: true, js: `S.staff.forEach((h, i) => { h.left = [212, 47, 264, 158, 239, 96][i] || 180; });`, after: `SS.game.ui.openLedger(); [...document.querySelectorAll('.tabs button')].find(b => /Crew/.test(b.textContent)).click();` },
+  // Pim's wardrobe, trying on the pirate
+  outfits: { seed: 'c', time: .4, money: 9400, at: [-2.6, 3.4], warm: 3, after: `document.querySelector('[data-act=outfits]').click(); document.querySelector('[data-fit=pirate]').click();` },
   // all three decks at once
   decks: { seed: 'end', time: .34, wear: 'pirate', at: [27.5, 3.4], face: .4, warm: 10, fill: inView(13, 34, 7), js: `S.player.carry = ['robot', 'robot', 'telly'];`, cam: { tall: [[4, 21, 30], [25.5, 1.2, -4.2], 40], wide: [[1, 19, 29], [24, .4, -3], 42] } },
   // the ferry is in and everybody shops
@@ -36,6 +38,6 @@ export default async ({ evaluate, shot, wait, log }) => {
   await wait(2300);
   if (o.say) { await evaluate(`window.said = 0; { const ui = SS.game.ui, say = ui.say; ui.say = (words, ...at) => { const p = SS.game.view.project(...at); if (p.x > 90 && p.x < innerWidth - 90 && p.y > (innerWidth > innerHeight ? 110 : 215) && p.y < innerHeight * .8) { window.said++; say('Please hurry!', ...at); } }; }`); const t = Date.now(); while (Date.now() - t < 26000 && !(await evaluate('window.said'))) await wait(120); await wait(380); }
   if (o.beam) { await evaluate(`window.beams = null; SS.game.view.scene.traverse(m => { if (m.material && m.material.uniforms && m.material.uniforms.uAmt) window.beams = m; })`); for (let i = 0; i < 100; i++) { const r = await evaluate(`(() => { let r = window.beams.rotation.y % Math.PI; return r > 0 ? r - Math.PI : r; })()`); if (r > o.beam[0] && r < o.beam[1]) break; await wait(110); } }
-  if (o.after) { await evaluate(o.after); await wait(700); }
+  if (o.after) { await evaluate(o.after); await wait(1300); }
   await shot(`${out}/${process.env.TAG || ''}${name}.${process.env.EXT || 'png'}`); log(name, JSON.stringify(await evaluate(`({ birds: SS.game.sim.state.customers.length, waiting: SS.game.sim.state.customers.filter(c => c.state === 'wait').map(c => c.count + ' ' + c.want), said: window.said, night: +(SS.game.view.world.night || 0).toFixed(2) })`)));
 };
