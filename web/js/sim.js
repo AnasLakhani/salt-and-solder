@@ -1120,7 +1120,7 @@
       }
     }
     const msCount = kind => kind === 'serve' ? S.served : kind === 'upgrade' ? stats.upgrades : kind === 'outfit' ? stats.outfits : kind === 'glad' ? S.joy.glad : kind === 'stock' ? (stats.shelved || 0) : stats.ferries;
-    const msText = m => m.kind === 'serve' ? 'Serve ' + m.target + ' birds' : m.kind === 'stock' ? 'Put ' + m.target + ' goods on the shelves' : m.kind === 'upgrade' ? 'Pick an upgrade from the ledger' : m.kind === 'outfit' ? 'Buy Pim a new outfit' : m.kind === 'glad' ? 'Send ' + m.target + ' birds home smiling' : 'Look after a whole ferry load';
+    const msText = m => m.kind === 'serve' ? 'Serve ' + m.target + ' birds' : m.kind === 'stock' ? 'Put ' + m.target + ' goods on the shelves' : m.kind === 'upgrade' ? 'Buy an upgrade' : m.kind === 'outfit' ? 'Buy Pim a new outfit' : m.kind === 'glad' ? 'Send ' + m.target + ' birds home smiling' : 'Look after a whole ferry load';
 
     function setGoal(id, text, have, target, x, z) {
       let g = S.goal;
