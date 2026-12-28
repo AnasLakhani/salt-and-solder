@@ -29,7 +29,7 @@ export default async ({ evaluate, wait, log }) => {
   for (const q of r.rows) log(q.id.padEnd(9), `${q.least} to ${q.most} triangles, slowest ${q.ms} ms`);
   ok(r.looks === 144 && !r.threw.length, 'all 144 looks can be made and move', r.looks, r.threw.slice(0, 3).join('; '));
   ok(!r.broken.length, 'every point, normal and colour is a number, and every look has five faces', r.broken.slice(0, 3).join('; '));
-  ok(r.same, 'without an outfit Pim is the mender he always was');
+  ok(r.same, 'without an outfit Pim looks the same as ever');
   ok(r.ids === 9 && r.close < .8, 'no two outfits look alike', `closest: ${r.pair}, ${Math.round(r.close * 100)}% the same paint`);
   ok(!r.blind.length, "hats leave the eyes free from the game's camera", r.blind.slice(0, 4).join('; '));
   ok(!r.flat.length, 'each pack is bigger than the one before', r.flat.slice(0, 3).join('; '));

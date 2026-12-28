@@ -375,7 +375,7 @@
     return K.merge([up, at(plate([[-.066, -.115], [.066, -.115], [.093, -.05], [.096, .05], [.113, .15], [.056, .3], [-.056, .3], [-.113, .15], [-.096, .05], [-.093, -.05]], .036, sole, { r: 0 }), 0, .018, 0, PI / 2, 0, 0), at(turn([[.086, .1], [.085, .13, band], [.1, .136], [.101, .176], [.07, .186]], c, { seg: 8 }), 0, 0, -.02), lvl > 2 && at(plate(wing, .03, '#fffdf7', { r: 0 }), s * .07, .07, -.045, 0, s * .6, 0, 1.12)]);
   };
   const boot = lvl => pairs[lvl] || (pairs[lvl] = [1, -1].map(s => welly(lvl, s)));
-  // What Pim carries his own things in, by D.GEAR.pack. c: the cloth it is strapped over, d: how far back it hangs, y its middle, lift of the straps
+  // What Pim wears on the back, by D.GEAR.pack. c: the cloth it is strapped over, d: how far back it hangs, y its middle, lift of the straps
   const pack = (lvl, c, { d = c.r(.5), y = .47, lean = 0, lift = .024 } = {}) => {
     if (!lvl) return []; const A = '#7a4527', AD = '#552f1b', R0 = { r: 0 }, g = [], put = (p, x, py, z, rx = 0, ry = 0, rz = 0) => { g.push(at(p, x, py, z, rx, ry, rz)); }, strap = (x, y0, y1, z) => put(bx(.045, y1 - y0, .02, AD, R0), x, (y0 + y1) / 2, z), clip = (x, py, z) => put(bx(.062, .05, .022, GOLD, R0), x, py, z), hang = roll => g.map(p => at(at(p, 0, 0, 0, 0, PI, roll), 0, y, -d, lean, 0, 0));
     const roll = (l, R, a, b) => turn([[0, -l, b], [R * .45, -l, a], [R * .78, -l, b], [R, -l + .014, a], [R, -l * .62, AD], [R, -l * .5, a], [R, l * .5, AD], [R, l * .62, a], [R, l - .014], [R * .78, l, b], [R * .45, l, a], [0, l, b]].map((q, i, all) => q[2] || i < 1 ? q : [q[0], q[1], all[i - 1][2]]), a, { seg: 8 }).rotateZ(PI / 2);
