@@ -81,7 +81,7 @@ node tools/test.mjs
 That runs every check, about two minutes in all. `node tools/test.mjs rules` runs only the ones that need no browser. The checks include:
 
 * the rules: arrivals, moods, tips, basket sizes, shifts, outfits, and a whole game played from start to finish by a robot player
-* the real page in Chrome: touch, mouse and keys, saving, turning the phone, tiny screens, menus in the middle of the screen, starting over, the ferry, the ending
+* the real page in Chrome: touch, mouse and keys, saving, pausing, buying and wearing outfits, happy and cross customers, turning the phone, tiny screens, menus in the middle of the screen, starting over, the ferry, the ending
 * memory, and how long the shop's rules take per frame when it is busy
 
 `tools/shot.mjs` is the driver. It starts its own Chrome with an empty profile, so it never touches yours.
@@ -92,7 +92,7 @@ node tools/shot.mjs web/index.html picture.png --mobile --w=390 --h=844
 
 ### The apps, on simulated phones
 
-The tests above already play the whole game. These two play the finished apps, and look at what only the apps do: hand the page its files, fill the screen, turn with the phone, keep the shop safe outside the page, answer the back button and open links in the browser. Each starts a phone of its own and throws it away afterwards, so your own simulators and phones are left alone.
+The tests above already play the whole game. These two play the finished apps, and look at what only the apps do: hand the page its files, fill the screen, turn with the phone, pause when you leave, keep the shop safe outside the page, answer the back button and open links in the browser. Each starts a phone of its own and throws it away afterwards, so your own simulators and phones are left alone.
 
 ```bash
 node tools/android-check.mjs

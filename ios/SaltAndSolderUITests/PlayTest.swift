@@ -34,6 +34,13 @@ final class PlayTest: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         check("and turns back", soon { self.page.frame.width < self.page.frame.height })
 
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 30) || app.wait(for: .runningBackgroundSuspended, timeout: 30))
+        app.activate()
+        check("back from the home screen, the shop is paused", page.buttons["Resume"].waitForExistence(timeout: 30))
+        page.buttons["Resume"].tap()
+        check("and Resume carries on", soon { !self.page.buttons["Resume"].exists })
+
         page.buttons["Pause and settings"].tap()
         XCTAssertTrue(page.links["Privacy"].waitForExistence(timeout: 30))
         page.links["Privacy"].tap()
