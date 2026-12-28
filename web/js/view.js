@@ -76,7 +76,7 @@
     }
 
     // ---------- birds ----------
-    const SAID = 2.3, RIGHT = { x: Math.cos(YAW), z: -Math.sin(YAW) };   // seconds a parting face stays up; what is to the right on the screen
+    const SAID = 2.3, LOUD = { fed: 1.2, cross: 1.45 }, RIGHT = { x: Math.cos(YAW), z: -Math.sin(YAW) };   // seconds a parting face stays up; how much bigger an unhappy face is drawn; what is to the right on the screen
     const PIM = { ...D.PLAYER, tint: 0, role: 'player', outfit: 'mender', boots: 0, pack: 0 }, arg = { t: 0, dt: 0, speed: 0, carrying: false, mood: 'ok', work: false };
     function makeBird(key, look) { const g = M.bird(look); g.scale.setScalar(.001); scene.add(g); return birds[key] = { g, k: 0, hide: 0, px: null, pz: 0, lx: 0, lz: 0, bub: null, bubName: '', dial: null, face: null, faceName: '', faceK: 0, said: 0, cols: 1, tipX: 0, tipY: 0, tipZ: 0 }; }
     function stackAt(v, b, i) { // world position of slot i in what a bird carries, written to the view record
@@ -123,7 +123,7 @@
         const v = drawBird('c' + c.id, c, c, dt, false), top = v.g.userData.height || 1.25, wish = c.state === 'wait' && c.want ? c.count > 1 ? c.want + '*' + c.count : c.want : '';
         bubble(v, wish, c.x, top + .52, c.z);
         if (v.said > 0) { v.said -= dt; const k = SAID - v.said; face(v, v.said > 0 ? c.mood : '', c.x, top + .42 + Math.min(1, k * 1.4) * .3, c.z, .82 * Math.min(1, v.said * 5)); }
-        else if (wish) face(v, c.mood, c.x + RIGHT.x * .43, top + .86, c.z + RIGHT.z * .43, .56); else face(v, c.state === 'queue' || c.state === 'pay' ? c.mood : '', c.x, top + .36, c.z, .6);
+        else if (wish) face(v, c.mood, c.x + RIGHT.x * .43, top + .86, c.z + RIGHT.z * .43, .56 * (LOUD[c.mood] || 1)); else face(v, c.state === 'queue' || c.state === 'pay' ? c.mood : '', c.x, top + .36, c.z, .6 * (LOUD[c.mood] || 1));
       }
       for (const k in birds) { const v = birds[k]; if (!v.seen) { undial(v); if (v.bub) { scene.remove(v.bub); v.bub = null; v.bubName = ''; } face(v, ''); v.k -= dt * 5; if (v.k <= 0) { scene.remove(v.g); M.release(v.g); delete birds[k]; } else v.g.scale.setScalar(Math.max(.001, v.k)); } }
       blobs.instanceMatrix.needsUpdate = true;
