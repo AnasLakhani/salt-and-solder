@@ -231,8 +231,8 @@
       const n = make(`<div class="closet"><div class="show"><div class="stage"><canvas class="pic" role="img"></canvas></div>
         <div class="about"><div aria-live="polite"><h3></h3><p class="desc"></p><p class="good"></p></div><button class="buy act" type="button"></button></div></div>
         <div class="rack"><div class="fits" role="group" aria-label="Outfits to try on">${D.OUTFITS.map(o => `<button class="fit" type="button" data-fit="${o.id}"><canvas class="pic" width="${o.id === 'keeper' ? 328 : 144}" height="144"></canvas><span class="cap"></span></button>`).join('')}</div>
-        <p class="keep">Every outfit you own keeps helping, whichever one Pim wears.</p></div></div>`);
-      const cv = q('.stage canvas', n), c = closet = { n, cv, stage: q('.stage', n), rack: q('.rack', n), name: q('h3', n), desc: q('.desc', n), good: q('.good', n), act: q('.act', n), key: '' };
+        <p class="keep">Every outfit you own keeps helping, whichever one Pim wears.</p></div><div class="gears"></div></div>`);
+      const cv = q('.stage canvas', n), c = closet = { n, cv, stage: q('.stage', n), gears: q('.gears', n), name: q('h3', n), desc: q('.desc', n), good: q('.good', n), act: q('.act', n), key: '' };
       for (const b of n.querySelectorAll('.fit')) fits[b.dataset.fit] = { b, cv: q('canvas', b), cap: q('.cap', b), key: '' };
       c.act.addEventListener('click', () => {
         const id = tried || S().outfit, i = sim.outfitInfo(id); if (i.worn) return; if (!(i.owned ? sim.wear(id) : sim.buyOutfit(id))) return no(c.act);
@@ -287,7 +287,7 @@
     const pickTab = k => {
       tab = k; if (k !== 'pim') page = k; tried = null; letterKey = ''; const [, , , head] = TABS.find(t => t[0] === k), list = q('.list', book), mine = ids.filter(id => D.UPGRADES[id].who === k).map(id => (rows[id] || makeRow(id)).n); text(q('h2', book), head); book.setAttribute('aria-label', head); list.setAttribute('aria-label', head);
       for (const b of book.querySelectorAll('.tab')) b.setAttribute('aria-selected', String(b.dataset.tab === k)); el.outfits.setAttribute('aria-expanded', String(k === 'pim')); el.book.setAttribute('aria-expanded', String(k !== 'pim'));
-      if (k === 'pim') { const c = closet || makeCloset(); c.rack.append(...mine); list.replaceChildren(c.n); whirl = STROLL; turned = .5; } else if (k !== 'post') list.replaceChildren(...(k === 'crew' ? crewIds.filter(id => sim.shiftInfo(id)).map(id => (mates[id] || makeMate(id)).n) : []), ...mine);
+      if (k === 'pim') { const c = closet || makeCloset(); c.gears.replaceChildren(...mine); list.replaceChildren(c.n); whirl = STROLL; turned = .5; } else if (k !== 'post') list.replaceChildren(...(k === 'crew' ? crewIds.filter(id => sim.shiftInfo(id)).map(id => (mates[id] || makeMate(id)).n) : []), ...mine);
       list.scrollTop = 0; refresh();
     };
     let veil = null;
@@ -359,10 +359,10 @@
         <p class="does">${low ? 'Word gets around: fewer birds come by until this is back above 50%. ' + does : does + ' Below 50%, fewer birds come by.'}</p>
         <div class="share" aria-hidden="true">${D.MOODS.map(m => J[m.id] ? `<i class="${m.id}" style="flex-grow:${J[m.id]}"></i>` : '').join('')}</div>
         <ul class="heads" aria-label="How customers left">${D.MOODS.map(m => `<li>${icon(m.id)}<b>${fmt(J[m.id])}</b><span>${m.name}</span></li>`).join('')}</ul>`, [ic, hint] = advice();
-      const n = make(`<div class="board card moods" role="dialog" aria-modal="true" aria-label="Happy customers"><h2>Happy customers</h2><div class="read"><div>${body}${J.n ? `<p class="advice">${icon(ic)}<span>${esc(hint)}</span></p>` : ''}</div>
-        ${J.last.length ? `<div><h3>The last ${J.last.length > 1 ? words5[J.last.length] : 'one'}</h3><ul class="last">${J.last.map(r => `<li><span class="bust"><canvas class="pic" width="112" height="112"></canvas>${icon(r.mood)}</span><span><b>\u201c${esc(goods(D.SAYS[r.why], r.item))}\u201d</b><span>${esc(r.species.charAt(0).toUpperCase() + r.species.slice(1))}, ${D.MOODS.find(m => m.id === r.mood).name.toLowerCase()}</span></span></li>`).join('')}</ul></div>` : ''}</div><button class="btn btn-red" type="button">Back to the shop</button></div>`);
+      const n = make(`<div class="board card moods" role="dialog" aria-modal="true" aria-label="Happy customers"><h2>Happy customers</h2><div class="read"><div>${body}</div>
+        ${J.n ? `<div><p class="advice">${icon(ic)}<span>${esc(hint)}</span></p>${J.last.length ? `<h3>The last ${J.last.length > 1 ? words5[J.last.length] : 'one'}</h3><ul class="last">${J.last.map(r => `<li><span class="bust"><canvas class="pic" width="112" height="112"></canvas>${icon(r.mood)}</span><span><b>\u201c${esc(goods(D.SAYS[r.why], r.item))}\u201d</b><span>${esc(r.species.charAt(0).toUpperCase() + r.species.slice(1))}, ${D.MOODS.find(m => m.id === r.mood).name.toLowerCase()}</span></span></li>`).join('')}</ul>` : ''}</div>` : ''}</div><button class="btn btn-red" type="button">Back to the shop</button></div>`);
       n.querySelectorAll('.bust canvas').forEach((cv, k) => { const r = J.last[k]; portrait(cv, { species: r.species, acc: r.acc, tint: r.tint }, { turn: .45, frame: 'head', mood: r.mood }); });
-      q('.btn', n).addEventListener('click', () => { sfx('close'); shut(); }); card(n, { cls: 'fit' });
+      q('.btn', n).addEventListener('click', () => { sfx('close'); shut(); }); card(n, { cls: 'whole' });
     };
     const words5 = ['', '', 'two', 'three', 'four', 'five'];
 
