@@ -57,6 +57,12 @@ final class PlayTest: XCTestCase {
         page.links["Back to the game"].tap()
         check("the game finds its shop again", page.buttons["Carry on"].waitForExistence(timeout: 60))
 
+        page.links["Help"].tap()
+        let email = page.links.matching(NSPredicate(format: "label CONTAINS '@'")).firstMatch
+        check("Help shows the support email link", email.waitForExistence(timeout: 30))
+        page.links["Back to the game"].tap()
+        check("back from Help keeps the shop", page.buttons["Carry on"].waitForExistence(timeout: 60))
+
         // The system may tidy away what a web page has stored. The app's own copy has to bring the shop back.
         app.terminate()
         let stored = try folder().appendingPathComponent("Library/WebKit")

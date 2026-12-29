@@ -371,7 +371,7 @@
       box.onclick = e => { const a = e.target.closest('button')?.dataset.act; if (!a) return; sfx('tap'); if (a === 'ask') { flip(true); focus(q('[data-act=keep]', box)); } if (a === 'keep') flip(false); if (a === 'wipe') { flip(false); settings.hasSave = false; hook('reset'); wiped(); done(); } }; };
     const wiped = () => { closeQuiet(); queue.length = 0; later.length = 0; goalId = null; goalHold = 0; bonusT = 0; flag(el.goal, 'done', false); flag(el.ferry, 'bonus', false); finaleDone = false; finaleAt = null; shown = target = S().money; moan = null; moanAt = -99; page = 'shop'; for (const k in rows) rows[k].key = ''; for (const id in mates) mates[id].key = ''; while (toasts.length) toasts.pop().n.remove(); };
     const closeQuiet = () => { if (book) { book.remove(); veil.remove(); book = veil = null; away(); } };
-    const SMALL = '<p class="small"><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></p>';
+    const SMALL = '<p class="small"><a href="support.html">Help</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></p>';
     const AGAIN = '<div class="again"><button class="quiet" type="button" data-act="ask">Start over</button><div class="sure" hidden><p>Lose this shop and begin again?</p><button class="btn btn-small" type="button" data-act="keep">Keep it</button><button class="btn btn-small btn-ink" type="button" data-act="wipe">Start over</button></div></div>';
 
     // ---------- pause and settings ----------
@@ -385,6 +385,8 @@
       n.addEventListener('input', e => { const k = e.target.dataset.set; if (!k) return; const v = +e.target.value; e.target.style.setProperty('--v', v + '%'); e.target.closest('.row').querySelector('output').textContent = v; settings[k] = v / 100; hook('settings', { [k]: v / 100 }); });
       n.addEventListener('change', e => { if (e.target.dataset.set === 'sfx') sfx('tap'); });
       n.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.act === 'shut') { sfx('close'); shut(); } if (b.dataset.q && b.dataset.q !== settings.quality) { sfx('tap'); settings.quality = b.dataset.q; mark(); hook('settings', { quality: b.dataset.q }); } });
+      // Keep an unsaved shop open when the browser blocks storage.
+      if (settings.kept === false) for (const a of n.querySelectorAll('.small a')) { a.target = '_blank'; a.rel = 'noopener'; }
       wireAgain(q('.again', n), () => shut()); card(n, { cls: 'dark' });
     };
     const closeBlur = e => { if (e.detail) e.currentTarget.blur(); };
@@ -393,7 +395,7 @@
     el.goal.addEventListener('click', e => { closeBlur(e); lead(); }); el.goal.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); lead(); } });
     addEventListener('keydown', e => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-      if (!ui.started) { if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest?.('button') && play && !play.disabled) { e.preventDefault(); begin(); } return; }
+      if (!ui.started) { if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest?.('button, a') && play && !play.disabled) { e.preventDefault(); begin(); } return; }
       const k = String(e.key).toLowerCase(), press = () => { const b = open.node.querySelector('.btn-red'); if (b) b.click(); };
       if (e.key === 'Enter' && open && !e.target.closest?.('button, input, a')) { e.preventDefault(); press(); }
       else if (k === 'escape') { if (open) press(); else if (book) closeLedger(); else pausePanel(); }

@@ -13,8 +13,9 @@ Default language: English (United Kingdom).
 | Full description | [full-description.txt](full-description.txt) |
 | App icon | [icon-512.png](icon-512.png) |
 | Feature graphic | [feature-graphic.jpg](feature-graphic.jpg) |
-| Phone screenshots | the 8 pictures in [phone](phone) |
-| 7-inch and 10-inch tablet screenshots | the 8 pictures in [tablet](tablet), for both |
+| Phone screenshots | The 8 portrait pictures with captions in [phone](phone) |
+| 7-inch and 10-inch tablet screenshots | Upload the same 8 landscape screenshots from [tablet](tablet) for both sizes. These show the game without added captions or frames. |
+| Alt text | [Descriptions for the icon, feature graphic and screenshots](alt-text.md) |
 | Release notes | [release-notes.txt](release-notes.txt) |
 
 ## Store settings
@@ -24,7 +25,7 @@ Default language: English (United Kingdom).
 | App or game | Game |
 | Category | Casual |
 | Free or paid | Free. Google does not let a free app become a paid one later. |
-| Email | your own support address. Google shows it on the store page. |
+| Email | Use the public support address on the [help page](../../web/support.html). Confirm the inbox receives mail before submitting. |
 | Website | https://salt-and-solder.vercel.app |
 
 ## App content

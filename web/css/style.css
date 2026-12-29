@@ -350,6 +350,7 @@ input[type="range"]:focus-visible { outline-offset: 0; border-radius: 12px; }
 
 /* ---------- small phones ---------- */
 @media (max-width: 374px) {
+  .feet .quiet, .small a { padding-inline: 6px; }
   .coins { gap: 5px; min-width: 104px; padding: 0 11px 0 7px; } .coins .ic { width: 31px; height: 31px; } .coins b { font-size: 24px; } .btns { gap: 5px; } .hud-btn .ic { width: 26px; height: 26px; } .goal, .ferry, .toast { font-size: 15px; } .up { grid-template-columns: 42px minmax(0, 1fr) 92px; gap: 0 8px; } .up .tile { width: 42px; height: 42px; } .up .tile .ic { width: 32px; height: 32px; } .up .name { font-size: 16px; gap: 6px; } .pips { gap: 2px; } .pips i { width: 5px; } .buy { width: 92px; }
   .tab { flex-direction: column; gap: 0; min-height: 54px; font-size: 14px; } .tab .ic { width: 24px; height: 24px; }
   .ledger { padding: 6px 11px 10px; } .panel-head { gap: 8px; } .panel-head h2 { font-size: 22px; } .have { gap: 4px; padding: 5px 9px 5px 5px; font-size: 16px; } .have .ic { width: 21px; height: 21px; } .panel-head .x { width: 44px; height: 44px; }
