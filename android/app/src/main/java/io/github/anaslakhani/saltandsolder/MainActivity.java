@@ -92,9 +92,9 @@ public final class MainActivity extends Activity {
         settings.setTextZoom(100); // the menus are laid out to fit, so the phone's font size must not stretch them
         web.setBackgroundColor(getColor(R.color.sea));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        web.setLongClickable(false);
         web.setHapticFeedbackEnabled(false);
-        web.setOnLongClickListener(view -> true); // holding a finger down walks Pim, it does not select text
+        // Holding a finger down walks Pim. On Help it can copy the contact address.
+        web.setOnLongClickListener(view -> HOME.equals(web.getUrl()));
         web.addJavascriptInterface(new Shelf(getSharedPreferences("shop", MODE_PRIVATE)), "SSApp");
         web.setWebViewClient(new Pages());
         root.addView(web);
@@ -204,11 +204,12 @@ public final class MainActivity extends Activity {
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri url = request.getUrl();
             if (HOST.equals(url.getHost())) return false;
-            if ("https".equals(url.getScheme())) {
+            boolean email = "mailto".equals(url.getScheme()) && request.hasGesture();
+            if (email || "https".equals(url.getScheme())) {
                 try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, url));
-                } catch (ActivityNotFoundException noBrowser) {
-                    // nothing on this phone can show it
+                    startActivity(new Intent(email ? Intent.ACTION_SENDTO : Intent.ACTION_VIEW, url));
+                } catch (ActivityNotFoundException noHandler) {
+                    // The address stays visible on Help if there is no email app.
                 }
             }
             return true;

@@ -79,7 +79,9 @@ extension Harbour: WKURLSchemeHandler {
 extension Harbour: WKNavigationDelegate {
     func webView(_ view: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = action.request.url, url.scheme != Self.scheme else { return decisionHandler(.allow) }
-        if action.navigationType == .linkActivated, url.scheme == "https" { UIApplication.shared.open(url) }
+        if action.navigationType == .linkActivated, url.scheme == "https" || url.scheme == "mailto" {
+            UIApplication.shared.open(url)
+        }
         decisionHandler(.cancel)
     }
 

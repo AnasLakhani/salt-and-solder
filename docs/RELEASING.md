@@ -2,10 +2,17 @@
 
 The website updates itself whenever a change lands on `main`. The apps need your own developer accounts and signing keys, which are never part of this repository.
 
+## First store submission
+
+* Use the [Google Play](../store/google-play/README.md) and [App Store](../store/app-store/README.md) checklists. Confirm the countries, Google target audience and any trader declarations with the owner. Enter private contact details only in the consoles.
+* After the owner approves the merge, check the live [Help](https://salt-and-solder.vercel.app/support) and [Privacy](https://salt-and-solder.vercel.app/privacy) pages. Check that the public support inbox works before submitting.
+* Get approval before sending a build to a store or testers. Google [does not offer managed publishing for a first release](https://support.google.com/googleplay/android-developer/answer/9859654), so hold the production submission until the owner is ready to go live. On Apple, select [Manually release this version](https://developer.apple.com/help/app-store-connect/manage-your-apps-availability/select-an-app-store-version-release-option/).
+* Use the version and build number in the project for the first upload, provided they have never been uploaded before. Rebuild with signing enabled. An unsigned bundle or archive can verify packaging locally, but cannot be submitted as it stands.
+
 ## Before every release
 
 1. Put the change in a pull request. GitHub runs every check, plays both apps on simulated phones, and only lets the change into `main` when all of it passes. To run the checks on your own computer first: `node tools/test.mjs` and `node tools/store-check.mjs`, and for the apps `node tools/android-check.mjs` and `node tools/iphone-check.mjs`.
-2. Raise the version. Android: `versionCode` and `versionName` in `android/app/build.gradle`. iOS: `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `ios/project.yml`, then run `xcodegen` in `ios/`. The stores refuse a build number they have seen before.
+2. For updates, raise the version. Android uses `versionCode` and `versionName` in `android/app/build.gradle`. iOS uses `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `ios/project.yml`, then run `xcodegen` in `ios/`. Use a fresh build number for each upload.
 3. If anything about data has changed, update `web/privacy.html` and its date first.
 
 ## Website (Vercel)
@@ -61,10 +68,10 @@ The application id is `io.github.anaslakhani.saltandsolder`. You can change it i
 
 You need a Mac with Xcode and a paid Apple Developer Program membership.
 
-1. Open `ios/SaltAndSolder.xcodeproj`. Under **Signing & Capabilities**, choose your team. To keep that choice when the project is made again, set `DEVELOPMENT_TEAM` in `ios/project.yml`.
+1. Open `ios/SaltAndSolder.xcodeproj`. Under **Signing & Capabilities**, choose your team locally. Leave signing details out of commits.
 2. Create the app in [App Store Connect](https://appstoreconnect.apple.com) with the bundle ID `io.github.anaslakhani.saltandsolder`. You can change the ID in `ios/project.yml` until the first upload.
 3. In Xcode, choose **Any iOS Device**, then **Product > Archive**, then **Distribute App**.
-4. Fill in the listing and the questions from [store/app-store](../store/app-store/README.md), then submit.
+4. Fill in the listing and the questions from [store/app-store](../store/app-store/README.md). Set the release to manual before submitting for review.
 
 ## Making the pictures again
 
@@ -74,4 +81,6 @@ node tools/make-store.mjs
 
 This plays the real game in Chrome and makes all 32 screenshots, Google's banner and the picture that links to the website show. It takes about three minutes. To make fewer, name what you want (`phone`, `tablet`, `iphone`, `ipad`, `banner`) or pick a scene (`--only=shop,crew`).
 
-`node tools/shot.mjs "tools/icon.html?quiet" --script=tools/make-icons.mjs` draws every app icon again.
+`node tools/make-store.mjs tablet` captures the game at 2560 × 1440 for both Google Play tablet sizes. Keep these pictures free of extra text and frames, as in [Google's large-screen guidance](https://support.google.com/googleplay/android-developer/answer/9866151). The `--frames` option skips tablets.
+
+`node tools/shot.mjs "tools/icon.html?quiet" --script=tools/make-icons.mjs` draws every app icon again. It writes one 1024 × 1024 picture to both the iOS project and the App Store folder. Run `node tools/store-check.mjs` after making pictures to verify sizes and the matching icons.

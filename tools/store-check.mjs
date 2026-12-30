@@ -7,6 +7,8 @@ const pic = (f, w, h, maxKb, noAlpha) => { const s = size(f); say(s && s.w === w
 const G = 'store/google-play', A = 'store/app-store', shots = (d, w, h, lo, hi) => { const l = fs.existsSync(d) ? fs.readdirSync(d).filter(f => /\.(jpg|png)$/.test(f)) : []; say(l.length >= lo && l.length <= hi, `${d}: ${l.length} pictures`); for (const f of l) pic(path.join(d, f), w, h, 8192, true); };
 text(`${G}/title.txt`, 30); text(`${G}/short-description.txt`, 80); text(`${G}/full-description.txt`, 4000); text(`${G}/release-notes.txt`, 500);
 text(`${A}/name.txt`, 30); text(`${A}/subtitle.txt`, 30); text(`${A}/promotional-text.txt`, 170); text(`${A}/description.txt`, 4000); text(`${A}/keywords.txt`, 100, t => !/, /.test(t)); text(`${A}/whats-new.txt`, 4000); text(`${A}/review-notes.txt`, 4000);
-pic(`${G}/icon-512.png`, 512, 512, 1024); pic(`${G}/feature-graphic.jpg`, 1024, 500, 15360, true); shots(`${G}/phone`, 1080, 1920, 2, 8); shots(`${G}/tablet`, 2560, 1440, 1, 8);
-pic(`${A}/icon-1024.png`, 1024, 1024, 8192, true); shots(`${A}/iphone-6.9`, 1320, 2868, 1, 10); shots(`${A}/ipad-13`, 2064, 2752, 1, 10);
+pic(`${G}/icon-512.png`, 512, 512, 1024); pic(`${G}/feature-graphic.jpg`, 1024, 500, 15360, true); shots(`${G}/phone`, 1080, 1920, 2, 8); shots(`${G}/tablet`, 2560, 1440, 4, 8);
+pic(`${A}/icon-1024.png`, 1024, 1024, 8192, true);
+say(fs.readFileSync(`${A}/icon-1024.png`).equals(fs.readFileSync('ios/SaltAndSolder/Assets.xcassets/AppIcon.appiconset/icon.png')), 'App Store icon matches the iOS app icon');
+shots(`${A}/iphone-6.9`, 1320, 2868, 1, 10); shots(`${A}/ipad-13`, 2064, 2752, 1, 10);
 console.log(bad ? `${bad} problems` : 'the listing fits both stores'); process.exit(bad ? 1 : 0);

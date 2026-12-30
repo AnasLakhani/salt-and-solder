@@ -97,6 +97,9 @@ try {
   await tap('the link to GitHub', `document.querySelector('main a[href^="https://github.com/"]')`, 'a link to the web opens the browser', async () => { const f = await elsewhere(); return /chrome|browser/i.test(f) && f; });
   await start(); check('and not the app', (await js('location.pathname')) === '/privacy.html'); await back(); await soon('back returns to the game', async () => (await js('location.pathname')) === '/index.html' && (await button()) === 'Carry on', 90);
 
+  await tap('Help', `document.querySelector('#title a[href="support.html"]')`, 'Help opens locally with an email link', () => js(`location.pathname === '/support.html' && !!document.querySelector('a[href^="mailto:"]')`));
+  await back(); await soon('back from Help keeps the shop', async () => (await js('location.pathname')) === '/index.html' && (await button()) === 'Carry on', 90);
+
   // Android ends the page's own process when it needs the memory. The app has to open the shop again, unless that happens within ten seconds of opening.
   await wait(11000); const inner = (await sh('ps -A -o PID,NAME')).split('\n').filter(l => /webview.*sandboxed_process/.test(l)).map(l => l.trim().split(/\s+/)[0]); const old = page; await sh(`kill -9 ${inner.join(' ')}`); await until('the page to go', () => old.gone());
   await soon('comes back when Android takes the page away', async () => (await button()) === 'Carry on', 90);

@@ -81,4 +81,4 @@ GitHub runs all of these on every pull request. A change can only reach `main`, 
 
 The code and art are under the [MIT License](LICENSE). Three.js and the two fonts keep [their own licences](THIRD_PARTY.md). If you release your own version, please give it its own name and icon.
 
-[Privacy policy](https://salt-and-solder.vercel.app/privacy) · [Terms of use](https://salt-and-solder.vercel.app/terms)
+[Help](https://salt-and-solder.vercel.app/support) · [Privacy policy](https://salt-and-solder.vercel.app/privacy) · [Terms of use](https://salt-and-solder.vercel.app/terms)

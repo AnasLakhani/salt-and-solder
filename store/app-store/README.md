@@ -26,7 +26,7 @@ Primary language: English (U.K.).
 | Description | [description.txt](description.txt) |
 | Keywords | [keywords.txt](keywords.txt) |
 | What's New | [whats-new.txt](whats-new.txt), from the second version on |
-| Support URL | `https://github.com/AnasLakhani/salt-and-solder/issues`. Apple wants a real way to reach you there, so add a contact address to the page or use a page of your own. |
+| Support URL | https://salt-and-solder.vercel.app/support — check that the [help page](../../web/support.html) is live and the public support inbox receives mail before submitting. |
 | Marketing URL | https://salt-and-solder.vercel.app |
 | Copyright | 2026 AnasLakhani |
 | Notes for review | [review-notes.txt](review-notes.txt) |

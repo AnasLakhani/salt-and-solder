@@ -1,4 +1,4 @@
-/* Privacy and terms: a painted notice board, easy to read on any screen. Colours and fonts match the game. */
+/* Help, privacy and terms share a notice board with the game's colours and fonts. */
 :root { color-scheme: light; --white: #fffdf7; --ink: #16323d; --soft: #48616c; --sand: #efe5d0; --red: #dc4430; --sea: #17808c; --sea-deep: #0d5566; }
 *, *::before, *::after { box-sizing: border-box; }
 html { background: #4fb5b0; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -13,5 +13,6 @@ h1 { margin: 0; font-size: clamp(30px, 6vw, 42px); } h2 { margin: 36px 0 8px; fo
 p, ul { margin: 0 0 14px; } li { margin-bottom: 6px; } ul { padding-left: 22px; }
 .date { margin-top: 6px; color: var(--soft); }
 .short { margin: 22px 0 0; padding: 16px 20px; border-radius: 16px; background: var(--sand); font-weight: 700; }
+#support { overflow-wrap: anywhere; }
 a { color: var(--sea-deep); font-weight: 700; text-underline-offset: 3px; } :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 8px; }
 .also { margin: 36px 0 0; padding-top: 18px; border-top: 2px solid var(--sand); }
