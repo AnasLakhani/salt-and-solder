@@ -69,7 +69,7 @@ The application id is `io.github.anaslakhani.saltandsolder`. You can change it i
 You need a Mac with Xcode and a paid Apple Developer Program membership.
 
 1. Open `ios/SaltAndSolder.xcodeproj`. Under **Signing & Capabilities**, choose your team locally. Leave signing details out of commits.
-2. Create the app in [App Store Connect](https://appstoreconnect.apple.com) with the bundle ID `io.github.anaslakhani.saltandsolder`. You can change the ID in `ios/project.yml` until the first upload.
+2. Use the Salt & Solder record in [App Store Connect](https://appstoreconnect.apple.com) with bundle ID `com.salt.solder`. Keep this ID for future updates, including after an app transfer.
 3. In Xcode, choose **Any iOS Device**, then **Product > Archive**, then **Distribute App**.
 4. Fill in the listing and the questions from [store/app-store](../store/app-store/README.md). Set the release to manual before submitting for review.
 

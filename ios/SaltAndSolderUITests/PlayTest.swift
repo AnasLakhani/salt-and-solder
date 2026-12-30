@@ -5,7 +5,7 @@ import XCTest
 /// In Xcode: Product > Test. From a terminal: node tools/iphone-check.mjs
 final class PlayTest: XCTestCase {
 
-    private let app = XCUIApplication(), id = "io.github.anaslakhani.saltandsolder"
+    private let app = XCUIApplication(), id = "com.salt.solder"
     private var page: XCUIElement { app.webViews.firstMatch }
     /// The big button on the title: Play for a new shop, Carry on for one it knows.
     private var start: XCUIElement { page.buttons.matching(NSPredicate(format: "label IN {'Play', 'Carry on'}")).firstMatch }
