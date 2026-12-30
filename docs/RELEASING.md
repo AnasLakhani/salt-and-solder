@@ -79,7 +79,9 @@ You need a Mac with Xcode and a paid Apple Developer Program membership.
 node tools/make-store.mjs
 ```
 
-This plays the real game in Chrome and makes all 32 screenshots, Google's banner and the picture that links to the website show. It takes about three minutes. To make fewer, name what you want (`phone`, `tablet`, `iphone`, `ipad`, `banner`) or pick a scene (`--only=shop,crew`).
+This plays the real game in Chrome and makes all 40 screenshots, Google's banner and the picture that links to the website show. To make fewer, name what you want (`phone`, `tablet`, `iphone`, `iphone-medium`, `ipad`, `banner`) or pick a scene (`--only=shop,crew`).
+
+`node tools/make-store.mjs iphone iphone-medium ipad` makes eight pictures for each [App Store display size](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) we use. The large and medium iPhone sets are 1320 × 2868 and 1206 × 2622 respectively. The 13-inch iPad set is 2064 × 2752.
 
 `node tools/make-store.mjs tablet` captures the game at 2560 × 1440 for both Google Play tablet sizes. Keep these pictures free of extra text and frames, as in [Google's large-screen guidance](https://support.google.com/googleplay/android-developer/answer/9866151). The `--frames` option skips tablets.
 

@@ -1,4 +1,4 @@
-// Makes every store screenshot, Google's banner and the picture that links to the site show. node tools/make-store.mjs [phone|iphone|ipad|tablet|banner ...] [--jobs=5] [--frames] [--only=shop,crew]
+// Makes every store screenshot, Google's banner and the picture that links to the site show. node tools/make-store.mjs [phone|iphone|iphone-medium|ipad|tablet|banner ...] [--jobs=5] [--frames] [--only=shop,crew]
 // Photograph the game (tools/store-shots.mjs), then add captions (tools/store-frame.html). --frames only rebuilds captions.
 // Google Play wants tablet shots to fill the screen with no extra text. Capture these directly as JPEGs.
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import path from 'node:path';
@@ -8,6 +8,7 @@ const sizes = {
   phone: { dir: 'store/google-play/phone', w: 1080, h: 1920, iw: 960, ih: 1548, dpr: 2.4, mobile: true, u: 1, size: 80 },
   tablet: { dir: 'store/google-play/tablet', w: 2560, h: 1440, dpr: 2, mobile: true, unframed: true },
   iphone: { dir: 'store/app-store/iphone-6.9', w: 1320, h: 2868, iw: 1176, ih: 2364, dpr: 3, mobile: true, u: 1.24, size: 88 },
+  'iphone-medium': { dir: 'store/app-store/iphone-medium', w: 1206, h: 2622, iw: 1074, ih: 2160, dpr: 3, mobile: true, u: 1.13, size: 88 },
   ipad: { dir: 'store/app-store/ipad-13', w: 2064, h: 2752, iw: 1864, ih: 2312, dpr: 2, mobile: true, u: 1.6, size: 67 },
 };
 const captions = [

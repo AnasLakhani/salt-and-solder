@@ -20,8 +20,9 @@ Primary language: English (U.K.).
 
 | Field | Use |
 | --- | --- |
-| iPhone 6.9-inch screenshots | the 8 pictures in [iphone-6.9](iphone-6.9) |
-| iPad 13-inch screenshots | the 8 pictures in [ipad-13](ipad-13) |
+| iPhone with Dynamic Island (large display) | 8 pictures at 1320 × 2868 in [iphone-6.9](iphone-6.9) |
+| iPhone with Dynamic Island (medium display) | 8 pictures at 1206 × 2622 in [iphone-medium](iphone-medium) |
+| iPad 13-inch screenshots | 8 pictures at 2064 × 2752 in [ipad-13](ipad-13) |
 | Promotional text | [promotional-text.txt](promotional-text.txt) |
 | Description | [description.txt](description.txt) |
 | Keywords | [keywords.txt](keywords.txt) |
