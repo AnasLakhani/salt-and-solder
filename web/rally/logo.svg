@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 530 278">
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff58c"/><stop offset=".46" stop-color="#ffdc35"/><stop offset="1" stop-color="#ffac13"/>
+    </linearGradient>
+    <linearGradient id="ivory" x2="0" y2="1">
+      <stop stop-color="white"/><stop offset="1" stop-color="#fff4cf"/>
+    </linearGradient>
+    <path id="e" d="M0 0H51V17H20V28H46V44H20V56H52V74H0Z"/>
+    <path id="b" d="M0 0H32Q55 0 55 19Q55 30 45 35Q58 38 58 53Q58 74 33 74H0ZM20 15V29H29Q36 29 36 22Q36 15 29 15ZM20 44V59H30Q38 59 38 51Q38 44 30 44Z"/>
+    <g id="pebble" fill-rule="evenodd" transform="translate(85 40) scale(1.02 1.09)">
+      <path d="M0 0H31Q59 0 59 27Q59 54 31 54H21V74H0ZM21 17V37H28Q38 37 38 27Q38 17 28 17Z"/>
+      <use xlink:href="#e" x="64"/><use xlink:href="#b" x="122"/><use xlink:href="#b" x="186"/>
+      <path d="M250 0H271V55H298V74H250Z"/>
+      <use xlink:href="#e" x="304"/>
+    </g>
+    <g id="rally" fill-rule="evenodd" transform="translate(82 133) scale(1.18 1.21)">
+      <path d="M0 0H34Q62 0 62 26Q62 44 49 49L65 76H39L26 53H22V76H0ZM22 17V37H30Q40 37 40 27Q40 17 30 17Z"/>
+      <path d="M65 76L90 0H118L143 76H120L116 62H91L87 76ZM96 45H111L104 19Z"/>
+      <path d="M148 0H170V56H198V76H148ZM204 0H226V56H254V76H204Z"/>
+      <path d="M236 0H261L274 29L287 0H311L285 49V76H263V49Z"/>
+    </g>
+    <g id="words"><use xlink:href="#pebble"/><use xlink:href="#rally"/></g>
+    <g id="wing">
+      <path d="M0 0H82V54H16Z" fill="#fff7d6" stroke="#103145" stroke-width="10"/>
+      <path fill="#103145" d="M0 0H20V18H5ZM20 18H40V36H20ZM40 0H60V18H40ZM40 36H60V54H40ZM60 18H80V36H60ZM10 36H20V54H16Z"/>
+    </g>
+  </defs>
+  <g transform="rotate(-6 265 139) translate(22) skewX(-10)" stroke-linejoin="round">
+    <use xlink:href="#wing" transform="translate(13 132) rotate(6)"/>
+    <use xlink:href="#wing" transform="translate(517 132) scale(-1 1) rotate(6)"/>
+    <path fill="#0f3044" d="M86 43H441V117L427 158L374 208H98Z"/>
+    <g fill="#0f3044" stroke="#0f3044" stroke-width="23">
+      <use xlink:href="#words" y="12"/><use xlink:href="#words"/>
+    </g>
+    <use xlink:href="#pebble" y="6" fill="#8dc8c7" stroke="#8dc8c7" stroke-width="3"/>
+    <use xlink:href="#pebble" fill="url(#ivory)" stroke="#fffae7" stroke-width="2.5"/>
+    <use xlink:href="#rally" y="7" fill="#ea5628" stroke="#ea5628" stroke-width="3"/>
+    <use xlink:href="#rally" fill="url(#gold)" stroke="#ffdb40" stroke-width="2.5"/>
+    <path d="M60 62H20L31 78H59ZM58 91H33L43 106H57Z" fill="#ffd33c" stroke="#113245" stroke-width="6"/>
+  </g>
+</svg>

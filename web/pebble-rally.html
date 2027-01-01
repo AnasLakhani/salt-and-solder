@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#16354b">
+  <title>Pebble Rally</title>
+  <link rel="icon" href="rally/logo.svg">
+  <link rel="stylesheet" href="rally/style.css">
+</head>
+<body>
+  <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="play" viewBox="0 0 24 24"><path d="M5 4Q5 1 8 2.6L21 10Q24 12 21 14L8 21.4Q5 23 5 20Z"/></symbol>
+    <symbol id="speaker" viewBox="0 0 24 24"><path d="M2 8H6L13 2V22L6 16H2Z"/><path d="M16 8Q20 12 16 16M19 5Q26 12 19 19" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></symbol>
+    <symbol id="muted" viewBox="0 0 24 24"><path d="M2 8H6L13 2V22L6 16H2Z"/><path d="M17 9L22 15M17 15L22 9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></symbol>
+    <symbol id="star" viewBox="0 0 32 32"><path d="M16 2L20.7 11.3L31 12.4L23.6 19.7L25.5 30L16 25L6.5 30L8.4 19.7L1 12.4L11.3 11.3Z" stroke="#ed8d0a" fill="#ffda26" stroke-width="2.3" stroke-linejoin="round"/><path fill="#fff899" d="M16 5L16 16L6 14L13 13Z"/></symbol>
+    <symbol id="timer" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"><circle cx="12" cy="14" r="8.4"/><path d="M10 1.5H14M12 2V5M19 7L21 5M12 9V14L15 16"/></g></symbol>
+  </svg>
+  <canvas id="world" tabindex="-1" aria-label="A miniature rally car driving through an orchard and a bamboo grove"></canvas>
+  <main id="home">
+    <div class="start">
+      <h1><img src="rally/logo.svg" alt="Pebble Rally" draggable="false"></h1>
+      <button class="big" id="drive" disabled><svg><use href="#play"/></svg><span>Loading…</span></button>
+      <div class="guide">
+        <span class="keyboard"><kbd>←</kbd><kbd>→</kbd> Steer &nbsp; <kbd>↓</kbd> Brake</span>
+        <span class="touch">Drag left or right to steer</span>
+      </div>
+    </div>
+    <div id="paint" role="group" aria-label="Car colour">
+      <button style="--paint:#fa3925" data-paint="#f7361c" aria-label="Cherry red" aria-pressed="true"></button>
+      <button style="--paint:#259bff" data-paint="#107bf8" aria-label="Lake blue" aria-pressed="false"></button>
+      <button style="--paint:#ffcb21" data-paint="#ffb00b" aria-label="Sunshine yellow" aria-pressed="false"></button>
+      <button style="--paint:#ad7cfb" data-paint="#9952ed" aria-label="Lilac" aria-pressed="false"></button>
+    </div>
+  </main>
+  <div id="hud" hidden>
+    <div class="instruments">
+      <div class="pill" id="stars"><svg><use href="#star"/></svg><span id="score">0</span><small>/ 30</small></div>
+      <div class="course">
+        <div class="bar"><div id="fill"></div></div><i class="flag"></i>
+      </div>
+      <button class="pill" id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="6" height="18" rx="2"/><rect x="14" y="3" width="6" height="18" rx="2"/></svg>Pause</button>
+    </div>
+    <div id="watch"><svg><use href="#timer"/></svg><span id="time"></span></div>
+    <div id="speed"><strong id="km">0</strong> km/h</div>
+    <button id="brake">Brake</button>
+    <div id="help">Follow the stars for a speed boost</div>
+    <div id="stick" hidden><div></div></div>
+  </div>
+  <section id="overlay" hidden>
+    <div class="panel" role="dialog" aria-modal="true" aria-labelledby="heading">
+      <h2 id="heading">Paused</h2>
+      <p class="stats"><svg><use href="#star"/></svg><b id="total"></b><svg><use href="#timer"/></svg><b id="elapsed"></b></p>
+      <p id="message"></p>
+      <button id="continue" class="big"><svg><use href="#play"/></svg><span>Resume</span></button>
+      <div class="options"><button id="restart">Restart</button><button id="garage">Garage</button></div>
+    </div>
+  </section>
+  <button id="sound" class="pill" aria-pressed="true"><svg><use href="#speaker"/></svg><span>Sound</span></button>
+  <p id="error" hidden role="alert">The 3D scene couldn’t start. Open this page in a browser with WebGL enabled.</p>
+  <noscript>Pebble Rally needs JavaScript to run.</noscript>
+  <script src="vendor/three.min.js"></script>
+  <script src="js/kit.js"></script>
+  <script src="rally/route.js"></script>
+  <script src="rally/drive.js"></script>
+  <script src="rally/car.js"></script>
+  <script src="rally/garden.js"></script>
+  <script src="rally/landmarks.js"></script>
+  <script src="rally/track.js"></script>
+  <script src="rally/world.js"></script>
+  <script src="rally/view.js"></script>
+  <script src="rally/audio.js"></script>
+  <script src="rally/main.js"></script>
+</body>
+</html>

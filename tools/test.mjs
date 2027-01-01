@@ -10,6 +10,8 @@ const list = [
   { ...page('the harbour is drawn', 'picture', '--mobile'), draw: true }, page('controls', 'input', '--mobile'), page('saving', 'save'), page('turning the phone', 'rotate', '--mobile'), page('ledger', 'ledger', '--mobile'), page('wardrobe', 'outfits', '--mobile'), page('wardrobe, sideways', 'outfits', '--mobile --w=667 --h=375'), page('wardrobe looks', 'looks'), page('happy customers', 'joy', '--mobile'), page('pause', 'pause', '--mobile'), page('starting over', 'restart'), page('sound levels', 'audio', '', { PART: 'levels' }), page('volumes', 'audio', '', { PART: 'volumes' }), page('sound in the background', 'audio', '', { PART: 'pause' }),
   page('second deck', 'zone', save('preB'), { ZONE: 'B' }), page('third deck', 'zone', `--mobile ${save('preC')}`, { ZONE: 'C' }), page('ferry', 'ferry', save('bFerry')), page('lighthouse', 'finale'), page('crowd', 'crowd'), page('long play', 'soak', '--timeout=90000', { TAG: 'new', SPEED: 8, SECS: 40 }), page('long play, late', 'soak', `--timeout=90000 ${save('cFerry')}`, { TAG: 'late', SPEED: 6, SECS: 40 }),
   page('help and contact', 'help', '--mobile --w=320 --h=568'),
+  node('rally rules', 'tools/rally-check.mjs'),
+  { name: 'rally controls', set: 'page', cmd: ['tools/shot.mjs', 'web/pebble-rally.html', '--mobile', '--dpr=1', '--script=tools/flow-rally.mjs'] },
 ].filter(t => want === 'all' || t.set === want).filter((t, i) => i % parts === part - 1);
 if (!list.length) { console.log(`Nothing to run for ${args.join(' ')}`); process.exit(1); }
 let bad = 0; const story = [], queue = [...list], t0 = Date.now(), one = async () => { for (let t; (t = queue.shift());) await new Promise(done => {
