@@ -406,17 +406,20 @@
         toggle.disabled = !status.available && !status.enabled;
         toggle.setAttribute('aria-checked', String(status.enabled));
         text(toggle, status.enabled ? 'On' : 'Off');
-        cloud.hidden = !status.available || !status.at;
+        const found = status.available && status.at;
+        cloud.hidden = !status.available;
+        text(cloud, found ? 'Restore from iCloud' : 'Check iCloud again');
         const detail = status.message || (!status.available ? 'iCloud is unavailable on this device.' :
+          !found ? 'No backup visible yet. If you played elsewhere, allow time for iCloud to sync.' :
           status.enabled ? 'iCloud updates as you play. Syncing can take a while.' : 'Turn on to back up this shop as you play.');
-        text(q('.cloud-info', n), detail + (cloud.hidden ? '' : ' Latest copy from ' + when(status.at) + '.'));
+        text(q('.cloud-info', n), detail + (found ? ' Latest copy from ' + when(status.at) + '.' : ''));
       };
       const perform = async action => {
         if (busy) return;
         busy = true; text(note, '');
         const buttons = [...n.querySelectorAll('button:enabled')];
         for (const b of buttons) b.disabled = true;
-        try { await action(); }
+        try { if (action) await action(); }
         catch (error) { text(note, error.message || String(error)); }
         finally {
           if (open?.node === n) await refresh();
@@ -439,11 +442,13 @@
         if (busy || !what) return;
         sfx('tap');
         if (what === 'back') return swap(settingsCard, '.backup-link');
+        if (what === 'cloud' && !status?.at) return perform(); // read the latest local iCloud view without writing
         if (what === 'auto') {
           if (status.enabled) return perform(() => backup.setAuto(false));
           const expected = status.at;
           const turnOn = () => backup.setAuto(true, expected);
-          if (!expected) return perform(turnOn);
+          if (!expected) return confirm('Back up this shop?',
+            'Turning on automatic backup could replace a shop still syncing from another device. If you played elsewhere, cancel and check iCloud again first.', 'Turn on', turnOn);
           return confirm('Replace iCloud backup?', 'This shop will replace the copy from ' +
             when(expected) + '. To keep that copy, restore it first.', 'Replace', turnOn);
         }

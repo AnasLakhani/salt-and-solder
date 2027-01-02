@@ -10,9 +10,9 @@ export default async t => {
     file.sim.money = 7000;
     file.at = new Date(2027, 0, 2, 12, 0).getTime();
     let previous, enabled = false;
-    window.sent = [];
+    window.sent = []; window.syncing = true;
     SS.save.backup = {
-      async cloud() { return { available: true, enabled, at: file.at }; },
+      async cloud() { return { available: true, enabled, at: syncing ? null : file.at }; },
       async setAuto(on, expected) {
         if (on && expected !== file.at) throw Error('Wrong backup');
         sent.push(on); enabled = on;
@@ -27,8 +27,14 @@ export default async t => {
   await tap('[data-act=pause]');
   const start = await coins();
   await tap('.backup-link');
-  await shot(path + '.png');
   const action = a => tap('[data-do=' + a + ']');
+  await action('auto');
+  ok('an empty cache still warns before the first write', await evaluate('sent.length === 0 && document.querySelector(".backup-ask").textContent.includes("syncing")'));
+  await tap('.backup-ask .btn-red');
+  await evaluate('window.syncing = false');
+  await action('cloud');
+  ok('checking again finds the other device without writing', await evaluate('sent.length === 0 && document.querySelector("[data-do=cloud]").innerText === "Restore from iCloud"'));
+  await shot(path + '.png');
   await action('open');
   ok('cancel in Files keeps the shop', await coins() === start && await stopped());
   await action('auto');
