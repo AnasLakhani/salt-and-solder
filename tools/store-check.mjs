@@ -10,5 +10,5 @@ text(`${A}/name.txt`, 30); text(`${A}/subtitle.txt`, 30); text(`${A}/promotional
 pic(`${G}/icon-512.png`, 512, 512, 1024); pic(`${G}/feature-graphic.jpg`, 1024, 500, 15360, true); shots(`${G}/phone`, 1080, 1920, 2, 8); shots(`${G}/tablet`, 2560, 1440, 4, 8);
 pic(`${A}/icon-1024.png`, 1024, 1024, 8192, true);
 say(fs.readFileSync(`${A}/icon-1024.png`).equals(fs.readFileSync('ios/SaltAndSolder/Assets.xcassets/AppIcon.appiconset/icon.png')), 'App Store icon matches the iOS app icon');
-shots(`${A}/iphone-6.9`, 1320, 2868, 1, 10); shots(`${A}/ipad-13`, 2064, 2752, 1, 10);
+shots(`${A}/iphone-6.9`, 1320, 2868, 1, 10); shots(`${A}/iphone-medium`, 1206, 2622, 1, 10); shots(`${A}/ipad-13`, 2064, 2752, 1, 10);
 console.log(bad ? `${bad} problems` : 'the listing fits both stores'); process.exit(bad ? 1 : 0);
