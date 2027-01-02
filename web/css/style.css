@@ -86,6 +86,13 @@ button { -webkit-appearance: none; appearance: none; border: 0; background: none
 }
 .feet { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; margin-top: 4px; } .feet .quiet { font-size: 15px; padding: 8px 12px; }
 .small { display: flex; font-size: 15px; font-weight: 700; } .small a { padding: 12px; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; pointer-events: auto; border-radius: 10px; }
+.title.web .small { flex-wrap: wrap; justify-content: center; }
+.title.web .small a { padding-inline: clamp(6px, 2vw, 11px); white-space: nowrap; }
+.title.web .small #whats-new { color: var(--sea-deep); font-weight: 900; text-decoration-color: var(--sea-light); text-decoration-thickness: 2px; }
+@media (max-width: 349px), (max-height: 520px) and (min-width: 560px) and (max-width: 735px) {
+  .title.web .small { font-size: 14px; }
+  .title.web .small a { padding-inline: 5px; }
+}
 .hint-touch { display: none; }
 @media (pointer: coarse) { .hint-touch { display: inline; } .hint-keys { display: none; } }
 .sure { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 0 8px; }
