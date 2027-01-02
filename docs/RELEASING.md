@@ -73,6 +73,12 @@ You need a Mac with Xcode and a paid Apple Developer Program membership.
 3. In Xcode, choose **Any iOS Device**, then **Product > Archive**, then **Distribute App**.
 4. Fill in the listing and the questions from [store/app-store](../store/app-store/README.md). Set the release to manual before submitting for review.
 
+### Checking backups before an iOS update
+
+Use the [iCloud key-value storage entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.ubiquity-kvstore-identifier) for `com.salt.solder`. Check **Signing & Capabilities → iCloud → Key-value storage** with the release team and refresh the provisioning profile if needed. Keep signing information out of the repository. If the game changes owners, follow [Apple’s app transfer instructions](https://developer.apple.com/help/app-store-connect/transfer-an-app/overview-of-app-transfer/) and check the full key-value store identifier in the new profile before shipping.
+
+The simulator verifies the Files picker. Before release, also test on two signed devices with the same test Apple Account and iCloud Drive enabled. Use a disposable shop. Check that automatic backup starts off, enable it, make a sale, background the app and give iCloud time to sync. Restore on the second device, confirm the date and coins, and test Undo. Check that Start over leaves the cloud copy intact. Also test exporting and restoring a file in iCloud Drive, then try playing offline.
+
 ## Making the pictures again
 
 ```bash

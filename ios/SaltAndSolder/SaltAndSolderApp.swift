@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Salt & Solder for iPhone and iPad: the game's own files, shown full screen in the system's web view.
-/// Nothing here goes online.
+/// The game works offline. Players can opt into iCloud backups.
 @main
 struct SaltAndSolderApp: App {
     var body: some Scene {

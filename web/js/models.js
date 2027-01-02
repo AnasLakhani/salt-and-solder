@@ -608,8 +608,10 @@
       for (const x of [-1, 1]) a.push(at(plate(end, .07, h.a, { r: .018 }), x * (W / 2 - .035), 0, 0, 0, -PI / 2, 0));
       // striped cloth along the front with scalloped hem
       const n = 10, w = (W - .16) / n; for (let i = 0; i < n; i++) { const c = i % 2 ? h.b : h.a, x0 = -(W - .16) / 2 + i * w, r = (z, y, k = 1) => [-1, 0, 1].map(u => [x0 + w / 2 + u * w / 2 * k, y, z]); a.push(sheet([r(.775, .07, .3), r(.777, .085, .74), r(.779, .125, 1), r(.772, .27), r(.758, .312), r(.72, .32), r(.58, .312)], c)); }
-      // sign on a post: a roundel with the goods on it
-      a.push(rod([0, .8, -.62], [0, 1.4, -.66], .036, P.plankDark, 6), at(K.merge([at(cy(.29, .29, .06, h.a, { seg: 22, r: .018 }), 0, 0, 0, PI / 2, 0, 0), at(cy(.235, .235, .02, h.b, { seg: 22, r: .004, nb: true }), 0, 0, .035, PI / 2, 0, 0)]), 0, 1.5, -.63, -.3, 0, 0), emblem(d.item, 0, 1.335, -.535, .56, -.06));
+      // High enough to read over the back row even with every shelf upgrade.
+      for (const x of [-1.29, 1.29]) a.push(rod([x, .76, -.69], [x, 1.77, -.78], .042, P.plankDark, 7));
+      g.userData.banner = nameBoard(d.item, h.a, 2.86, .66, 1.76, -.74);
+      g.add(g.userData.banner);
       g.add(K.mesh(a)); const s = .9, X = .56, spots = [], add = (r, x) => spots.push({ x, y: H[r], z: Z[r] - .015, ry: sin(spots.length * 7.3) * .07, s });
       for (const [r, c] of [[0, 0], [0, -2], [0, 2], [1, 0], [1, -2], [1, 2], [2, -1], [2, 1], [2, -2], [2, 2], [0, -1], [0, 1], [1, -1], [1, 1]]) add(r, r === 2 ? (abs(c) === 1 ? sign(c) * .42 : sign(c) * 1.02) : c * X - 0);
       return slots(g, { stock: spots });
@@ -617,8 +619,12 @@
     dock(id, d) {
       const o = d.x < (D.ZONES[d.zone].x0 + D.ZONES[d.zone].x1) / 2 ? -1 : 1, g = new THREE.Group(), a = [], wet = ['#8a6248', '#7a543d', '#94694c'];
       a.push(...seq(8, i => at(bx(1.4, .1, .412, wet[i % 3], { r: .018 }), 0, .06, (i + .5) * .425 - 1.7)));
-      // slipway into the water on the outer side
-      const L = 1.42, an = o * -.72, cx = o * (.66 + cos(.72) * L / 2), cyy = .05 - sin(.72) * L / 2; for (const z of [-.72, 0, .72]) a.push(at(dab(turnPlank(L, .08, .68, z ? '#7a543d' : '#8a6248'), '#54684a', (q, y, x) => o * x - .42 + .05 * sin(x * 9 + z * 5)), cx, cyy, z + .3, 0, 0, an)); for (const z of [-1.1, 1.1]) a.push(at(bx(L, .1, .08, P.bark, { r: .02 }), cx, cyy + .05, z + .3, 0, 0, an));
+      // Only the outer docks have a slipway. The ones on the walkways are cargo pallets.
+      if (!d.local) {
+        const L = 1.42, an = o * -.72, cx = o * (.66 + cos(.72) * L / 2), cyy = .05 - sin(.72) * L / 2;
+        for (const z of [-.72, 0, .72]) a.push(at(dab(turnPlank(L, .08, .68, z ? '#7a543d' : '#8a6248'), '#54684a', (q, y, x) => o * x - .42 + .05 * sin(x * 9 + z * 5)), cx, cyy, z + .3, 0, 0, an));
+        for (const z of [-1.1, 1.1]) a.push(at(bx(L, .1, .08, P.bark, { r: .02 }), cx, cyy + .05, z + .3, 0, 0, an));
+      }
       // painted frame where the bundles are stacked
       const cxp = -o * .02, zp = .36; for (const k of [-1, 1]) a.push(at(bx(1.24, .05, .06, P.yellow, { r: .014 }), cxp, .13, zp + k * .9), at(bx(.06, .05, 1.86, P.yellow, { r: .014 }), cxp + k * .6, .13, zp));
       // toy crane at the north end: post, boom reaching over the water, winch
@@ -626,6 +632,8 @@
       // bollard, rope, buoys
       const bz = 1.5; a.push(at(cy(.095, .08, .42, P.navy, { seg: 10, nb: true, top: CREAM }), o * .52, .31, bz), ...[0, 1, 2].map(i => at(pipe(seq(10, k => { const q = k / 10 * TAU; return [cos(q) * .115, 0, sin(q) * .115]; }), .028, 0, { closed: true, len: 12, seg: 5, paint: (u, v) => (u + v) % 4 < 2 ? '#c79a5e' : '#ecd2a0' }), o * .52, .2 + i * .052, bz)), ...[0, 1].map(i => at(pipe(seq(10, k => { const q = k / 10 * TAU; return [cos(q) * (.19 - i * .05), 0, sin(q) * (.19 - i * .05)]; }), .034, 0, { closed: true, len: 14, seg: 5, paint: (u, v) => (u + v) % 4 < 2 ? '#c79a5e' : '#ecd2a0' }), o * .08, .14 + i * .05, bz)));
       a.push(at(float(.17, '#d8372a', CREAM), -o * .47, .29, 1.47, .2, 0, o * .28), at(float(.13, P.yellow, P.navy), px - o * .14, .92, pz + .17, .12, 0, o * .12), twist([[px, 1.21, pz + .1], [px - o * .1, 1.2, pz + .15], [px - o * .15, 1.1, pz + .17]], .018, { len: 5 }));
+      for (const x of [-.35, .35]) a.push(rod([x, .1, 1.5], [x, .57, 1.5], .045, P.plankDark, 7));
+      g.add(nameBoard('salvage', P.seaDeep, 1.83, .56, .6, 1.55));
       const still = K.mesh(a), swing = K.mesh([rod([0, 0, 0], [0, -.42, 0], .016, '#e2c48f', 4), ...netBag()]); swing.position.set(o * .98, 1.68, -.72); g.add(still, swing);
       const m = { v: 0, n: 0 }; g.userData.update = (t, dt, st) => { const s = st.stock || 0; if (s > m.n) m.v = 1; m.n = s; m.v *= exp(-min(dt, .1) * 1.6); swing.rotation.set(sin(t * 1.3 + o) * .06 + sin(t * 5) * .3 * m.v, t * .3 * o, cos(t * 1.1) * .06); swing.scale.y = 1 + .1 * m.v * sin(t * 9); };
       return slots(g, { stock: lay(2, 3, .555, .58, cxp, zp, .115, M.itemH.salvage + .005, .98, d.cap || 12, .3) });
@@ -746,6 +754,27 @@
   const painted = (w, h, res, art) => { const cv = document.createElement('canvas'); cv.width = w * res; cv.height = h * res; const tex = new THREE.CanvasTexture(cv), c = cv.getContext('2d'); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8; const draw = () => { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.scale(res, res); art(c, draw); tex.needsUpdate = true; }; draw(); onFonts(draw); if (document.fonts) document.fonts.load(SLAB(64), 'SALT & SOLDER').then(draw, () => 0); return tex; };
   const face = (tex, w, h) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: .85, emissive: new THREE.Color(1, 1, 1), emissiveMap: tex, emissiveIntensity: .1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.receiveShadow = true; return m; };
   const fit = (c, font, text, px, room) => { c.font = font(px); const w = c.measureText(text).width; if (w > room) c.font = font(px * room / w); };
+  // Tilt the board toward the player. Keep the name and the order icon legible after dark.
+  function nameBoard(item, trim, w, h, y, z) {
+    const label = D.ITEMS[item].name;
+    const tex = painted(w, h, 160, (c, again) => {
+      c.fillStyle = trim; c.fillRect(0, 0, w, h);
+      box(c, .055, .055, w - .11, h - .11, .105); c.fillStyle = WHITE; c.fill();
+      const iconSize = h - .16, left = iconSize + .14;
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      fit(c, FONT, label, h * .65, w - left - .12);
+      const margin = (w - left - .12 - c.measureText(label).width) / 2;
+      drawIcon(c, item, h / 2 + .014 + margin, h / 2, iconSize, again);
+      c.fillStyle = P.ink; c.fillText(label, (left + w - .12) / 2, h * .525);
+    });
+    // Only the front takes the lettering. The bevel and back sample the darker trim.
+    const geo = plate(rr(w, h, .14, 4), .11, '#bda696', { r: .026, face: '#ffffff' });
+    const p = geo.attributes.position, uv = new THREE.BufferAttribute(new Float32Array(p.count * 2), 2);
+    for (let i = 0; i < p.count; i++) if (geo.attributes.normal.getZ(i) === 1) uv.setXY(i, .5 + p.getX(i) / w, .5 + p.getY(i) / h);
+    geo.setAttribute('uv', uv);
+    const pane = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false }));
+    pane.name = label; pane.rotation.x = -.77; pane.position.set(0, y, z); return pane;
+  }
   const hang = (a, x, H) => a.push(rod([x, H / 2 - .1, -.1], [x, H / 2 + .5, -.32], .08, CREAM, 7), rod([x, -H / 2 + .25, -.12], [x, -H / 2 + .1, -1.2], .09, P.bark, 7));
   M.sign = {
     // who we are and what we do: over the boathouse roof, and once more on the water side of the pier

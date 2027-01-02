@@ -19,8 +19,8 @@
   // --- Decks. x = east, z = south (towards the camera), y = up. 1 unit is about one bird wide. FROZEN.
   D.ZONES = {
     A: { name: 'The Boathouse', x0: -10, x1: 8, z0: -7, z1: 6 },
-    B: { name: 'The Boardwalk', x0: 8, x1: 24, z0: -7, z1: 6 },
-    C: { name: 'Lantern End', x0: 24, x1: 40, z0: -7, z1: 6 },
+    B: { name: 'The Boardwalk', x0: 8, x1: 24, z0: -7, z1: 6, dock: 'dockB' },
+    C: { name: 'Lantern End', x0: 24, x1: 40, z0: -7, z1: 6, dock: 'dockCWest' },
   };
   D.PROM = { x0: -34, z0: 6, z1: 9.6 };              // public walkway south of the shop; runs east to the last open zone's x1
   D.SHORE = { x: -32, z: 7.8 };                       // villagers walk on from here
@@ -37,11 +37,13 @@
     dispRadio:  { type: 'display', item: 'radio', zone: 'A', x: -4.8, z: 0.8, w: 2.8, d: 1.5, cap: 6 },
     dispLamp:   { type: 'display', item: 'lamp', zone: 'A', x: -0.4, z: 0.8, w: 2.8, d: 1.5, cap: 6 },
     tillA:      { type: 'till', zone: 'A', x: 4.6, z: -1.6, w: 2.2, d: 1.0, serve: { x: 4.6, z: -2.9 }, cash: { x: 6.6, z: -1.8 }, queue: { x: 4.6, z: -0.4, dx: 0, dz: 0.95, n: 6 } },
+    dockB:      { type: 'dock', zone: 'B', x: 8.9, z: -1.5, w: 1.4, d: 3.4, cap: 12, rate: .6, local: true },
     benchCamera:{ type: 'bench', item: 'camera', zone: 'B', x: 11.6, z: -5.7, w: 2.6, d: 1.3, capIn: 8, capOut: 8 },
     benchGram:  { type: 'bench', item: 'gram', zone: 'B', x: 16.4, z: -5.7, w: 2.6, d: 1.3, capIn: 8, capOut: 8 },
     dispCamera: { type: 'display', item: 'camera', zone: 'B', x: 11.6, z: 0.8, w: 2.8, d: 1.5, cap: 6 },
     dispGram:   { type: 'display', item: 'gram', zone: 'B', x: 16.0, z: 0.8, w: 2.8, d: 1.5, cap: 6 },
     tillB:      { type: 'till', zone: 'B', x: 20.6, z: -1.6, w: 2.2, d: 1.0, serve: { x: 20.6, z: -2.9 }, cash: { x: 22.6, z: -1.8 }, queue: { x: 20.6, z: -0.4, dx: 0, dz: 0.95, n: 6 } },
+    dockCWest:  { type: 'dock', zone: 'C', x: 24.9, z: -1.5, w: 1.4, d: 3.4, cap: 12, rate: .6, local: true },
     benchTelly: { type: 'bench', item: 'telly', zone: 'C', x: 27.6, z: -5.7, w: 2.6, d: 1.3, capIn: 8, capOut: 8 },
     benchRobot: { type: 'bench', item: 'robot', zone: 'C', x: 32.2, z: -5.7, w: 2.6, d: 1.3, capIn: 8, capOut: 8 },
     dispTelly:  { type: 'display', item: 'telly', zone: 'C', x: 27.6, z: 0.8, w: 2.8, d: 1.5, cap: 6 },
@@ -51,18 +53,19 @@
   D.START = { money: 25, built: ['dockA', 'bin', 'benchRadio', 'tillA'], player: { x: -5, z: 3.6 } }; // TUNE money
 
   // --- Build pads, in order. A pad shows once everything in `needs` is built. Station pads sit on the station's own spot. (TUNE cost)
+  const hire = { tiller: 90, hand: 310 }; // Same fee for the same job on every deck. Shift pay is based on this too.
   D.UNLOCKS = [
     { id: 'dispRadio', kind: 'station', cost: 20, needs: [], name: 'Radio shelf' },
-    { id: 'tillerA', kind: 'hire', role: 'tiller', till: 'tillA', cost: 90, at: { x: 7, z: -4.6 }, needs: ['dispRadio'], minServed: 3, name: 'Hire Tilly' },
+    { id: 'tillerA', kind: 'hire', role: 'tiller', till: 'tillA', cost: hire.tiller, at: { x: 7, z: -4.6 }, needs: ['dispRadio'], minServed: 3, name: 'Hire Tilly' },
     { id: 'benchLamp', kind: 'station', cost: 160, needs: ['dispRadio'], minServed: 3, name: 'Lamp bench' },
     { id: 'dispLamp', kind: 'station', cost: 130, needs: ['benchLamp'], name: 'Lamp shelf' },
-    { id: 'hand1', kind: 'hire', role: 'hand', cost: 310, at: { x: -7.0, z: 4.0 }, needs: ['dispLamp'], name: 'Hire Bosun' },
+    { id: 'hand1', kind: 'hire', role: 'hand', cost: hire.hand, at: { x: -7.0, z: 4.0 }, needs: ['dispLamp'], name: 'Hire Bosun' },
     { id: 'zoneB', kind: 'zone', zone: 'B', cost: 720, at: { x: 7.0, z: 2.6 }, needs: ['hand1'], name: 'The Boardwalk' },
     { id: 'benchCamera', kind: 'station', cost: 360, needs: ['zoneB'], name: 'Camera bench' },
     { id: 'dispCamera', kind: 'station', cost: 220, needs: ['benchCamera'], name: 'Camera shelf' },
-    { id: 'hand2', kind: 'hire', role: 'hand', cost: 480, at: { x: 9.6, z: 4.2 }, needs: ['dispCamera'], name: 'Hire Dab' },
+    { id: 'hand2', kind: 'hire', role: 'hand', cost: hire.hand, at: { x: 9.6, z: 4.2 }, needs: ['dispCamera'], name: 'Hire Dab' },
     { id: 'tillB', kind: 'station', cost: 650, needs: ['dispCamera'], name: 'Second till' },
-    { id: 'tillerB', kind: 'hire', role: 'tiller', till: 'tillB', cost: 750, at: { x: 22.9, z: -4.6 }, needs: ['tillB'], name: 'Hire Penny' },
+    { id: 'tillerB', kind: 'hire', role: 'tiller', till: 'tillB', cost: hire.tiller, at: { x: 22.9, z: -4.6 }, needs: ['tillB'], name: 'Hire Penny' },
     { id: 'benchGram', kind: 'station', cost: 1000, needs: ['hand2'], name: 'Record bench' },
     { id: 'dispGram', kind: 'station', cost: 600, needs: ['benchGram'], name: 'Record shelf' },
     { id: 'tubeA', kind: 'tube', till: 'tillA', cost: 1200, at: { x: 2.2, z: -3.4 }, needs: ['dispGram'], name: 'Cash tube' },
@@ -71,10 +74,10 @@
     { id: 'benchTelly', kind: 'station', cost: 3000, needs: ['zoneC'], name: 'Telly bench' },
     { id: 'dispTelly', kind: 'station', cost: 2000, needs: ['benchTelly'], name: 'Telly shelf' },
     { id: 'dockC', kind: 'station', cost: 2400, needs: ['dispTelly'], name: 'East tide dock' },
-    { id: 'hand3', kind: 'hire', role: 'hand', cost: 3000, at: { x: 25.8, z: 4.2 }, needs: ['dispTelly'], name: 'Hire Moss' },
+    { id: 'hand3', kind: 'hire', role: 'hand', cost: hire.hand, at: { x: 25.8, z: 4.2 }, needs: ['dispTelly'], name: 'Hire Moss' },
     { id: 'benchRobot', kind: 'station', cost: 6000, needs: ['dockC'], name: 'Robot bench' },
     { id: 'dispRobot', kind: 'station', cost: 4800, needs: ['benchRobot'], name: 'Robot shelf' },
-    { id: 'hand4', kind: 'hire', role: 'hand', cost: 7500, at: { x: 30.2, z: 4.2 }, needs: ['dispRobot'], name: 'Hire Wick' },
+    { id: 'hand4', kind: 'hire', role: 'hand', cost: hire.hand, at: { x: 30.2, z: 4.2 }, needs: ['dispRobot'], name: 'Hire Wick' },
     { id: 'beacon', kind: 'beacon', cost: 14500, at: { x: 36.4, z: -4.4 }, needs: ['dispRobot'], name: 'Relight the lighthouse' },
   ];
   D.PAD = 1.7; // pad side length
@@ -123,7 +126,7 @@
     quick: 'In and out in no time', all: 'Found everything I wanted', shelf: 'Had to wait for the %s', line: 'That line was slow',
     gone: 'They ran out of %s', none: 'Went home without any %s', left: 'Gave up waiting in line',
   };
-  D.DAY = 420; // seconds from one sunrise to the next
+  D.DAY = 420; // seconds in a simulated test day. The game uses local time.
 
   // --- Crew.
   D.CREW = {

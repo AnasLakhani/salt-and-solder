@@ -47,6 +47,30 @@ final class PlayTest: XCTestCase {
         check("and Resume carries on", soon { !self.page.buttons["Resume"].exists })
 
         page.buttons["Pause and settings"].tap()
+        check("the app offers backups", page.buttons["Shop backups"].waitForExistence(timeout: 30))
+        page.buttons["Shop backups"].tap()
+        for action in ["Back up", "Restore"] {
+            let button = page.buttons[action]
+            XCTAssertTrue(button.waitForExistence(timeout: 30))
+            button.tap()
+            // Use the real Files sheet, but never save to or open anything from the tester's account.
+            let cancel = app.buttons.matching(NSPredicate(format: "label IN {'Cancel', 'Close'}")).firstMatch
+            let bar = app.navigationBars.firstMatch
+            check("\(action) opens Files", soon {
+                (cancel.exists && cancel.isHittable) || self.app.buttons["Save"].exists || self.app.searchFields.firstMatch.exists
+            })
+            if cancel.exists && cancel.isHittable {
+                cancel.tap()
+            } else {
+                // On recent iPhones the Save sheet can show only Back, More and Save.
+                // Dismiss the sheet using the handle, leaving the file untouched.
+                let top = bar.exists ? bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+                    : app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.11))
+                top.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.94)))
+            }
+            check("cancelling returns to backups", soon { button.exists && button.isHittable && button.isEnabled })
+        }
+        page.buttons["Back"].tap()
         XCTAssertTrue(page.links["Privacy"].waitForExistence(timeout: 30))
         page.links["Privacy"].tap()
         check("the privacy page opens in the app", page.links["Back to the game"].waitForExistence(timeout: 30))
