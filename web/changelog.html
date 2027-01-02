@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>What’s new in Salt &amp; Solder</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Catch up on changes to the Salt &amp; Solder web game, from new salvage docks to Pim’s wardrobe. Tell us what would make your next shift easier.">
+<meta name="theme-color" content="#4fb5b0">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/page.css">
+<link rel="stylesheet" href="css/changelog.css">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<nav class="top"><a class="back" href="index.html">Back to the game</a></nav>
+<main>
+  <header>
+    <img src="thumb.jpg" width="1200" height="630" alt="Salt &amp; Solder. Pim and the crew at work on the pier.">
+    <h1>What’s new</h1>
+  </header>
+
+  <!-- Add the latest web update first. Pick a picture from js/icons.js. -->
+  <article>
+    <span data-icon="salvage" aria-hidden="true"></span>
+    <time datetime="2027-01-02">2 January 2027</time>
+    <h2>Shorter trips for spare parts</h2>
+    <p>You told us the first dock was a long walk away. The <strong>Boardwalk</strong> and <strong>Lantern End</strong> now have their own salvage pickups. Each starts with six parcels, even in older shops.</p>
+    <ul>
+      <li>Shelf signs show each gadget’s name and picture.</li>
+      <li>Cashiers now cost 90 coins to hire and 20 for another shift on any deck. For a deckhand, it’s 310 and 60.</li>
+      <li>The sun follows your device’s clock. Watch the light on the wood grain as dusk falls between 6 and 7 pm.</li>
+    </ul>
+    <p class="short">What would make your next shift easier? <a href="support.html#support">Send us a suggestion</a>.</p>
+  </article>
+  <article>
+    <span data-icon="letters" aria-hidden="true"></span>
+    <time datetime="2026-12-30">30 December 2026</time>
+    <h2>A hand with your first sale</h2>
+    <p>Stuck with a stack of radios? Open <a href="support.html">Help</a> from the title screen or the Pause menu for a guide to your first sale and tips on finding your saved shop.</p>
+  </article>
+  <article>
+    <span data-icon="outfit" aria-hidden="true"></span>
+    <time datetime="2026-12-28">28 December 2026</time>
+    <h2>Nine outfits and a calmer shop</h2>
+    <p>Customers arrive at a gentler pace. Their faces tell you how they feel, and you can tap the happiness score to see what kept them waiting.</p>
+    <p>Pim can change clothes under <strong>Outfits</strong> and keep every perk you’ve earned. Need a break? Tap <strong>Pause</strong> to stop the shop clock.</p>
+  </article>
+  <article>
+    <span data-icon="beacon" aria-hidden="true"></span>
+    <time datetime="2026-12-25">25 December 2026</time>
+    <h2>Pim opens the shop</h2>
+    <p>Salt &amp; Solder began with a puffin, a repair bench and a dark lighthouse. Mend what the tide brings in, hire a crew and save up to bring the light back to the harbour.</p>
+  </article>
+  <footer class="also"><a href="index.html">Back to the game</a> · <a href="support.html">Help</a></footer>
+</main>
+<script src="js/icons.js"></script>
+<script>
+  for (const picture of document.querySelectorAll('[data-icon]')) {
+    picture.innerHTML = SS.icons.svg(picture.dataset.icon);
+  }
+</script>
+</body>
+</html>

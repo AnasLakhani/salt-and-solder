@@ -1,4 +1,4 @@
-// Visit Help from both links on a small phone. The support address stays on the page.
+// Visit What's new and both Help links on a small phone. The support address stays on the page.
 import hands from './hands.mjs';
 export default async t => {
   const { evaluate, until, shot } = t, { tap, play, ok } = hands(t);
@@ -18,6 +18,15 @@ export default async t => {
     await tap('.back');
     await until(`document.querySelector('#play:enabled') && !!window.SS?.game`);
   };
+  await tap('#whats-new');
+  await until(`location.pathname.endsWith('/changelog.html') && document.readyState === 'complete'`);
+  ok('the web updates fit on a phone and point to feedback', await evaluate(`(() => {
+    const dates = [...document.querySelectorAll('article time')].map(n => Date.parse(n.dateTime));
+    return dates.length > 0 && dates.every((d, i) => Number.isFinite(d) && (!i || d <= dates[i - 1])) &&
+      !!document.querySelector('article a[href="support.html#support"]') && document.documentElement.scrollWidth <= innerWidth;
+  })()`));
+  await tap('.back');
+  await until(`document.querySelector('#play:enabled') && !!window.SS?.game`);
   await visit('#title');
   await play('b');
   await tap('[data-act=pause]');

@@ -1,7 +1,7 @@
-The pier is open for business. Mend, sell, hire a crew and relight the lighthouse.
+Mending a telly at Lantern End? Pim can pick up salvage right by the bench. The Boardwalk has its own supply too, even in shops you’ve already opened.
 
-New in 1.1:
-• Customers come at a gentler pace, and nights are quiet.
-• Faces show how they feel. Glad ones tip.
-• Nine outfits for Pim, plus boots and packs that change as you upgrade.
-• A bigger Pause button. The shop waits when you leave the app.
+• Each shelf has a sign with a name and a picture, so you can see what goes where even when it’s empty.
+• Crew prices are the same on every deck. Hire a cashier for 90 coins or a deckhand for 310. Each extra shift costs 20 coins for a cashier or 60 for a deckhand.
+• The sun now follows your local clock. Watch the evening light catch the new wood grain on the pier.
+
+Open Pause → Shop backups to save a copy in Files or turn on automatic iCloud backups. Check the date and coin count before you restore a shop. Picked the wrong one? You can undo your last restore.
