@@ -8,6 +8,13 @@ export default async t => {
     if (!r) { log(`FAIL ${size} ${what}: not there`); return; } const ok = Math.abs(r.x) < 3 && Math.abs(r.y) < 6 && /* cards count their plywood edge */ Math.min(r.top, r.bottom, r.left, r.right) >= 0; log(`${ok ? 'ok  ' : 'FAIL'} ${size} ${what}: off centre by ${r.x.toFixed(0)}, ${r.y.toFixed(0)}, margins ${r.left.toFixed(0)} ${r.top.toFixed(0)} ${r.right.toFixed(0)} ${r.bottom.toFixed(0)}`); };
   const whole = async (sel, what) => { const lost = await cut(sel); log(`${lost.length ? 'FAIL' : 'ok  '} ${size} ${what}${lost.length ? ': ' + lost.join(', ') : ''}`); };
   await shot(`${OUT}/title-${size}.png`);
+  await whole('#ios-download, #play, #title .small a', 'web game and App Store links');
+  const app = await evaluate(`(() => {
+    const a = document.getElementById('ios-download');
+    return a.href === 'https://apps.apple.com/us/app/salt-solder/id6854263592' && a.target === '_blank' &&
+      a.relList.contains('noopener') && a.querySelector('img').naturalWidth > 0 && a.getBoundingClientRect().height >= 44;
+  })()`);
+  log(app ? 'ok' : 'FAIL', 'App Store link opens the released game separately');
   const both = await evaluate(`(() => { const a = document.querySelector('.sign').getBoundingClientRect(), b = document.querySelector('.counter').getBoundingClientRect(); return { top: Math.min(a.top, b.top), bottom: innerHeight - Math.max(a.bottom, b.bottom) }; })()`); log(`     ${size} title: ${both.top.toFixed(0)} above, ${both.bottom.toFixed(0)} below`);
   await evaluate(`document.querySelector('#play').click()`); await wait(2600); if (await evaluate(`!!document.querySelector('.scrim .card')`)) { await mid('.scrim .card', 'welcome back card'); await shot(`${OUT}/back-${size}.png`); await evaluate(`document.querySelector('.scrim .card .btn-red').click()`); } await wait(1200); await shot(`${OUT}/play-${size}.png`);
   const t0 = await evaluate('SS.game.sim.state.time');
