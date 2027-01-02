@@ -61,6 +61,7 @@ button:active, #brake.held { transform: translateY(3px) scale(.97) }
   box-shadow: 0 3px var(--ink), inset 0 -3px #efdcb1;
 }
 #sound { position: absolute; top: var(--top); right: var(--right) }
+#city { position: absolute; top: var(--top); left: var(--left); text-decoration: none; color: var(--ink); pointer-events: auto; font-size: 16px }
 .start {
   position: absolute;
   top: 49%; left: 24%;

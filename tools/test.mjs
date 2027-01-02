@@ -11,6 +11,8 @@ const list = [
   page('second deck', 'zone', save('preB'), { ZONE: 'B' }), page('third deck', 'zone', `--mobile ${save('preC')}`, { ZONE: 'C' }), page('ferry', 'ferry', save('bFerry')), page('lighthouse', 'finale'), page('crowd', 'crowd'), page('long play', 'soak', '--timeout=90000', { TAG: 'new', SPEED: 8, SECS: 40 }), page('long play, late', 'soak', `--timeout=90000 ${save('cFerry')}`, { TAG: 'late', SPEED: 6, SECS: 40 }),
   page('help and contact', 'help', '--mobile --w=320 --h=568'),
   node('rally rules', 'tools/rally-check.mjs'),
+  node('city rules', 'tools/city-test.mjs'),
+  { name: 'city controls', set: 'page', cmd: ['tools/shot.mjs', 'web/city-sprint.html', '--mobile', '--dpr=1', '--script=tools/flow-city.mjs'] },
   { name: 'rally controls', set: 'page', cmd: ['tools/shot.mjs', 'web/pebble-rally.html', '--mobile', '--dpr=1', '--script=tools/flow-rally.mjs'] },
 ].filter(t => want === 'all' || t.set === want).filter((t, i) => i % parts === part - 1);
 if (!list.length) { console.log(`Nothing to run for ${args.join(' ')}`); process.exit(1); }

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#10151b">
+  <title>City Sprint · Pebble Rally</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%2310151b'/%3E%3Cpath d='M4 31 14 9h7L11 31zm11 0L25 9h11L26 31z' fill='%23e2ff35'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="city/style.css">
+</head>
+<body data-state="grid">
+  <canvas id="world" aria-label="A red sports car racing six rivals through a city after the rain"></canvas>
+  <main id="instruments">
+    <header id="title">
+      <div class="eyebrow"><i class="logo"></i>Pebble Rally</div>
+      <h1>City <em>Sprint</em></h1>
+    </header>
+    <div id="actions">
+      <button id="sound" aria-pressed="true" disabled>
+        <svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z" fill="currentColor" stroke="none"/><path class="on" d="M16 9q3 3 0 6m3-9q6 6 0 12"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg>
+        Sound
+      </button>
+      <button id="pause" hidden><svg viewBox="0 0 24 24"><path d="M7 5v14M16 5v14" stroke-width="5"/></svg>Pause</button>
+    </div>
+    <div id="launch">
+      <button id="start" class="primary" disabled><span>Loading…</span><i class="arrows"></i></button>
+      <div class="hint">
+        <span class="keys"><kbd>←</kbd><kbd>→</kbd> Steer <kbd>↓</kbd> Brake</span>
+        <span class="touch">Drag to steer · Hold Brake to slow down</span>
+      </div>
+    </div>
+    <div id="dash" hidden>
+      <div id="position"><b id="rank">7</b><span> / 7</span><div id="timer">0:00.00</div></div>
+      <div id="route"><div id="distance"></div><div id="track"><div id="progress"></div></div><i class="flag"></i></div>
+      <div id="speed"><b id="km">90</b><span>km/h</span></div>
+      <button id="brake"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M3 6Q-1 12 3 18M21 6Q25 12 21 18M12 9v3m0 3v.1"/></svg>Brake</button>
+      <div id="stick" hidden><div></div></div>
+    </div>
+    <button id="tire" aria-pressed="false" disabled>
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6.4"/><path d="M12 5.6V12L6 10m6 2 6-2m-6 2-4 5m4-5 4 5" stroke-width="1.6"/></svg>
+      <span>Tire cam</span>
+    </button>
+    <div id="slow" hidden>0.1× &nbsp; Slow motion</div>
+  </main>
+  <section id="shade" hidden>
+    <div id="panel" role="dialog" aria-modal="true" aria-labelledby="heading">
+      <div class="eyebrow"><i class="logo"></i>City Sprint</div>
+      <h2 id="heading">Paused</h2>
+      <p id="result"></p>
+      <button class="primary" id="continue"><span>Resume</span><i class="arrows"></i></button>
+      <div id="options"><button id="restart">Restart</button><button id="grid">Starting grid</button></div>
+    </div>
+  </section>
+  <div id="error" role="alert" hidden>Couldn’t load the race. Check that WebGL is available and try again. <button onclick="location.reload()">Reload</button></div>
+  <noscript>Turn on JavaScript to play City Sprint.</noscript>
+  <script src="vendor/three.min.js"></script>
+  <script src="js/kit.js"></script>
+  <script src="city/race.js"></script>
+  <script src="city/car.js"></script>
+  <script src="city/towers.js"></script>
+  <script src="city/street.js"></script>
+  <script src="city/road.js"></script>
+  <script src="city/view.js"></script>
+  <script src="city/audio.js"></script>
+  <script src="city/main.js"></script>
+</body>
+</html>

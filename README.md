@@ -35,6 +35,10 @@ python3 -m http.server 8000 --directory web
 
 Then open <http://localhost:8000>.
 
+The two driving games have their own pages. Open [Pebble Rally](http://localhost:8000/pebble-rally.html) for the garden course or [City Sprint](http://localhost:8000/city-sprint.html) for a 2.28 km street race. Neither uses the shop save.
+
+In City Sprint, pass six other drivers. Acceleration is automatic. Drag sideways or press the left and right arrow keys to steer. Hold **Brake** or the down arrow to slow down. **Tire cam** (C) follows the rear wheel at one tenth speed during a race. Tap **Chase cam** to return. Use **Pause** (P) to stop or restart and **Replay** to race again after the finish.
+
 ## The apps
 
 The Android and iOS apps carry the same files inside and work without an internet connection.
