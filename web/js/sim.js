@@ -34,6 +34,16 @@
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const nice = n => { const s = n < 100 ? 5 : n < 1000 ? 10 : n < 10000 ? 50 : n < 100000 ? 500 : 5000; return Math.max(s, Math.round(n / s) * s); };
 
+  // The painted sky begins at sunrise. Spread its daylight and twilight keys across
+  // the device's local hours, without using location or changing elapsed play time.
+  SS.localDay = function (date = new Date()) {
+    const h = date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600;
+    if (h >= 6 && h < 18) return (h - 6) * .70 / 12;
+    if (h >= 18 && h < 19) return .70 + (h - 18) * .05;
+    if (h >= 5 && h < 6) return .92 + (h - 5) * .08;
+    return .75 + (h < 5 ? h + 5 : h - 19) * .17 / 10;
+  };
+
   SS.createSim = function (opts) {
     opts = opts || {};
     const D = SS.data, ST = D.STATIONS, UN = D.UNLOCKS, ITEMS = D.ITEMS;
@@ -67,6 +77,8 @@
       const ps = D.START.player;
       S = {
         time: 0, money: Math.max(0, Math.floor(D.START.money)), lit: false,
+        // Headless simulations can still run a whole day in a short deterministic test.
+        get dayPhase() { return opts.dayPhase ? opts.dayPhase() : this.time / D.DAY % 1; },
         zones: { A: true, B: false, C: false }, built: {}, served: 0, earned: 0,
         player: { x: ps.x, z: ps.z, heading: 0, speed: 0, carry: [], cap: T.pim.cap },
         stations: {}, pads: [], customers: [], staff: [], cash: [], bottle: null,
@@ -550,8 +562,13 @@
         if (s.type === 'dock' && !quiet) s.stock = 4;
         if (s.type === 'display' && shelves.length === 1) timers.spawn = Math.min(timers.spawn, .3);
         if (u.id === 'dispLamp' && timers.ferryIn < 0) timers.ferryIn = T.ferry.first - T.ferry.move;
-      } else if (u.kind === 'zone') S.zones[u.zone] = true;
-      else if (u.kind === 'hire') addCrew(u, quiet);
+      } else if (u.kind === 'zone') {
+        S.zones[u.zone] = true;
+        // A local salvage crane comes with the deck, including in older shops.
+        const dock = D.ZONES[u.zone].dock;
+        S.built[dock] = true;
+        addStation(dock, quiet).stock = 6;
+      } else if (u.kind === 'hire') addCrew(u, quiet);
       else if (u.kind === 'tube') {
         const t = S.stations[u.till];
         if (t) { t.tube = true; if (t._pile.amount > 0) sweep(t._pile); }
@@ -798,7 +815,7 @@
 
     /* ------------------------------------------------------------ who turns up */
     // 0 by day, 1 in the middle of the night
-    const dark = () => { const p = S.time / D.DAY % 1; return clamp(Math.min((p - .7) / .05, (.97 - p) / .05), 0, 1); };
+    const dark = () => { const p = S.dayPhase; return clamp(Math.min((p - .7) / .05, (.97 - p) / .05), 0, 1); };
     function visitRate() {
       if (!shelves.length) return 0;
       let q = 0, w = 0;
@@ -939,10 +956,13 @@
     const roomIn = (s, kind) => s.type === 'bench' ? (kind === 'salvage' ? s.capIn - s.in : 0) : s.type === 'display' ? (kind === s.item ? s.cap - s.stock : 0) : s.type === 'bin' ? 99 : 0;
     const readyAt = s => s.type === 'dock' ? s.stock : s.type === 'bench' ? s.out : 0;
 
+    function dockSide(s, gap) {
+      const zone = D.ZONES[ST[s.id].zone];
+      return s.x < (zone.x0 + zone.x1) / 2 ? s._x1 + gap : s._x0 - gap;
+    }
     function workSpot(h, s) {
       if (s.type === 'dock' || s.type === 'bin') {
-        const east = s.x < (D.ZONES[ST[s.id].zone].x0 + D.ZONES[ST[s.id].zone].x1) / 2;
-        h._wx = east ? s._x1 + .44 : s._x0 - .44; h._wz = s.z + h._lean * (s.type === 'dock' ? 1.7 : .6);
+        h._wx = dockSide(s, .44); h._wz = s.z + h._lean * (s.type === 'dock' ? 1.7 : .6);
       } else if (s.type === 'bench') { h._wx = s.x + h._lean; h._wz = s._z1 + .44; }
       else { h._wx = s.x + h._lean * .55; h._wz = s._z0 - .46; }
     }
@@ -1086,7 +1106,7 @@
     const standAt = { x: 0, z: 0 };
     function standBy(s) {
       if (s.type === 'till') { standAt.x = s._def.serve.x; standAt.z = s._def.serve.z; }
-      else if (s.type === 'dock' || s.type === 'bin') { standAt.x = s.x < (X1 + D.ZONES.A.x0) / 2 || s.x < 0 ? s._x1 + .5 : s._x0 - .5; standAt.z = s.z; }
+      else if (s.type === 'dock' || s.type === 'bin') { standAt.x = dockSide(s, .5); standAt.z = s.z; }
       else if (s.type === 'bench') { standAt.x = s.x; standAt.z = s._z1 + .5; }
       else { standAt.x = s.x; standAt.z = s._z0 - .5; }
       return standAt;
@@ -1272,8 +1292,15 @@
           const sh = sv.shifts; for (const h of S.staff) { h.left = own(sh, h.id) ? clamp(num(sh[h.id], 0), 0, shiftLen() * T.shift.most) : 0; h._soon = h.left <= T.shift.soon; }
           S.staff = S.staff.filter(h => h.left > 0);
         }
-        const paid = obj(sv.paid);
-        for (const u of UN) if (own(paid, u.id) && !(S.built[u.id] && (u.kind !== 'hire' || onShift(u.id)))) { const n = whole(paid[u.id], 0, Math.max(0, (S.built[u.id] ? wage(u) : u.cost) - 1), 0); if (n > 0) paidBy[u.id] = n; }
+        // Some older pads took larger deposits. Keep the credit and refund the excess once.
+        const paid = obj(sv.paid), formerHire = { hand2: 480, tillerB: 750, hand3: 3000, hand4: 7500 };
+        for (const u of UN) if (own(paid, u.id) && !(S.built[u.id] && (u.kind !== 'hire' || onShift(u.id)))) {
+          const cost = S.built[u.id] ? wage(u) : u.cost;
+          const old = formerHire[u.id], limit = old ? (S.built[u.id] ? nice(old * T.shift.wage) : old) : cost;
+          const n = whole(paid[u.id], 0, limit - 1, 0);
+          if (n > 0) paidBy[u.id] = Math.min(n, cost);
+          if (n > cost) addMoney(n - cost);
+        }
         const st = obj(sv.stations);
         for (const s of list) {
           const o = own(st, s.id) ? obj(st[s.id]) : null; if (!o) continue;

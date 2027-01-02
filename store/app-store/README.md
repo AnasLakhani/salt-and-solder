@@ -10,7 +10,7 @@ Primary language: English (U.K.).
 | --- | --- |
 | Name | [name.txt](name.txt). If the name is taken, try "Salt & Solder: Repair Shop". |
 | Subtitle | [subtitle.txt](subtitle.txt) |
-| Bundle ID | `io.github.anaslakhani.saltandsolder` |
+| Bundle ID | `com.salt.solder` |
 | SKU | `salt-and-solder` |
 | Category | Games, then Casual and Simulation |
 | Content rights | No third-party content that needs permission. The library and fonts are open source. |

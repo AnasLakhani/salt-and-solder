@@ -43,9 +43,9 @@
     // ---------- stations, pads ----------
     const which = (type, drop) => type === 'bench' ? (drop ? 'in' : 'out') : 'stock';
     const slotPos = (sv, w, i) => { const s = sv.g.userData.slot(w, Math.max(0, i)); return { x: sv.x + s.x, y: s.y, z: sv.z + s.z, ry: s.ry || 0, s: s.s || 1 }; };
-    function addStation(id, pop) {
+    function addStation(id, pop, delay = 0) {
       if (stations[id]) return; const d = D.STATIONS[id], g = M.station(id); g.position.set(d.x, 0, d.z); scene.add(g);
-      stations[id] = { g, x: d.x, z: d.z, d, type: d.type, pop: pop ? 0 : 1, hide: { stock: 0, in: 0, out: 0 }, spark: 0, tube: null };
+      stations[id] = { g, x: d.x, z: d.z, d, type: d.type, delay, pop: pop ? 0 : 1, hide: { stock: 0, in: 0, out: 0 }, spark: 0, tube: null };
       if (d.type === 'till') { // painted spot that says "stand here to serve"
         const m = new THREE.Mesh(new THREE.RingGeometry(.52, .66, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: K.col(SS.palette.cream), transparent: true, opacity: .75, depthWrite: false })); m.position.set(d.serve.x, .025, d.serve.z); scene.add(m); spots[id] = m;
       }
@@ -64,10 +64,18 @@
       const st = S();
       for (const id in st.stations) {
         const s = st.stations[id]; if (!stations[id]) addStation(id, false); const v = stations[id];
-        if (v.pop < 1) { v.pop = Math.min(1, v.pop + dt * 2.3); const b = Math.max(.001, back(v.pop)); v.g.scale.set(b, b * (2 - b * .98), b); }
+        if (v.delay > 0) { v.delay -= dt; v.g.visible = v.delay <= 0; if (!v.g.visible) continue; }
+        if (v.pop < 1) { v.pop = Math.min(1, v.pop + dt * 2.3); const b = Math.max(.001, back(v.pop)); v.g.scale.set(b, b * (2 - b), b); }
         const u = v.g.userData; if (u.update) u.update(t, dt, s);
+        if (u.banner) {
+          // Fade the board when Pim walks behind it. Project his face up to the sign along the play camera's sight line.
+          const rise = (u.banner.position.y - 1.1) / Math.tan(PITCH);
+          const dx = st.player.x - v.x + rise * Math.sin(YAW), dz = st.player.z - v.z - u.banner.position.z + rise * Math.cos(YAW);
+          const clearance = Math.max(Math.abs(dx) - v.d.w / 2, Math.abs(dz) - .45);
+          u.banner.material.opacity = .15 + .85 * ease(clamp((clearance - .12) / .4, 0, 1));
+        }
         if (s.type === 'till') { if (u.setTube && v.tube !== !!s.tube) u.setTube(v.tube = !!s.tube); const sp = spots[id]; if (sp) { const on = s.queue.length && !s.manned; sp.material.opacity = on ? .7 + Math.sin(t * 5) * .28 : .38; const q = on ? 1 + Math.sin(t * 5) * .07 : 1; sp.scale.set(q, 1, q); sp.visible = !st.staff.some(c => c.role === 'tiller' && Math.hypot(c.x - v.d.serve.x, c.z - v.d.serve.z) < 1.6); } }
-        const draw = (w, kind, n) => { const sc = v.pop; for (let i = 0; i < n - v.hide[w]; i++) { const q = u.slot(w, i); put(kind, v.x + q.x, q.y * sc, v.z + q.z, q.ry || 0, (q.s || 1) * sc); } };
+        const draw = (w, kind, n) => { const sc = v.g.scale; for (let i = 0; i < n - v.hide[w]; i++) { const q = u.slot(w, i); put(kind, v.x + q.x * sc.x, q.y * sc.y, v.z + q.z * sc.z, q.ry || 0, (q.s || 1) * v.pop); } };
         if (s.type === 'dock') draw('stock', 'salvage', s.stock); else if (s.type === 'display') draw('stock', s.item, s.stock);
         else if (s.type === 'bench') { draw('in', 'salvage', s.in); draw('out', s.item, s.out); if (s.busy && (v.spark -= dt) < 0) { v.spark = .16 + Math.random() * .3; const h = hear(v.x, v.z); if (h > .1) fx.burst('solder', v.x + .1, 1.0, v.z + .1, { n: 3 }); if (h > .75 && Math.random() < .35) sfx('spark', { vol: .35 * h }); } }
       }
@@ -160,7 +168,11 @@
       cash(e) { const p = S().player, near = Math.hypot(p.x - e.x, p.z - e.z) < 4; if (near) { const n = Math.min(16, 3 + Math.sqrt(e.amount) | 0); for (let i = 0; i < n; i++) fly('coin', e.x + (Math.random() - .5) * .8, .2 + Math.random() * .3, e.z + (Math.random() - .5) * .6, live, { delay: i * .028, d: .3, up: .9, s1: .5, spin: 8, land: () => { sfx('coin', { pitch: 1 + (coinRun = (coinRun + 1) % 14) * .045, vol: .5 }); } }); UI()?.float('+' + SS.fmt(e.amount), p.x, 2.3, p.z, 'cash'); fx.burst('coin', e.x, .5, e.z, { n: 5 }); } },
       spend(e) { const p = S().player, v = pads[e.pad]; if (!v || spendT > 0) return; spendT = .045; fly('coin', p.x, 1, p.z, { x: v.g.position.x + (Math.random() - .5) * .9, y: .05, z: v.g.position.z + (Math.random() - .5) * .9 }, { d: .26, up: .8, spin: 8, s1: .7 }); sfx('spend', { vol: .5 }); },
       built(e) { if (D.STATIONS[e.id]) addStation(e.id, true); fx.burst('puff', e.x, .3, e.z, { n: 16 }); fx.burst('confetti', e.x, 1.2, e.z, { n: 18 }); fx.ring(e.x, e.z, SS.palette.yellow); if (e.kind !== 'zone' && e.kind !== 'beacon') sfx('build'); },
-      zone(e) { world.openZone(e.zone, false); addSign(e.zone, true); sfx('deck'); const z = D.ZONES[e.zone]; look((z.x0 + z.x1) / 2, -.5, 2.6); },
+      zone(e) {
+        const z = D.ZONES[e.zone]; world.openZone(e.zone, false); addSign(e.zone, true); sfx('deck');
+        addStation(z.dock, true, .95); // wait for the first row of planks to settle
+        look((z.x0 + z.x1) / 2, -.5, 2.6);
+      },
       hurry(e) { // somebody is tired of waiting and says so
         const v = birds['c' + e.id], h = hear(e.x, e.z); if (!v || h < .12) return; const lines = SS.voice ? SS.voice.LINES : null; if (!lines) return;
         const all = Object.keys(lines).filter(k => k !== spoken), line = spoken = all[Math.random() * all.length | 0], s = project(e.x, 1.2, e.z);
@@ -192,14 +204,19 @@
     const tall = () => W / H < .8;
     function titleShot(instant) { if (tall()) stage([-11.6, 10.7, 39.7], [-1, 18.6, 0], 55, { w: instant ? 1 : undefined }); // upright screens: the shop front stands below the menu
        else stage([-20, 7.2, 26], [7, 1.9, -2], 36, { w: instant ? 1 : undefined }); }
-    // The ending borrows the evening: a time-lapse from whatever hour it is to full night, then the lamp comes on. The day carries on from there.
-    const DAY = 420; let shift = 0, lapse = null, skyState = null, cues = []; const cue = (secs, f) => cues.push([secs, f]);
+    // The lighthouse borrows the night just for its close-up. Fade back to local time with the camera.
+    let lapse = null, cues = []; const cue = (secs, f) => cues.push([secs, f]);
     function skyOf(st, dt) {
-      if (lapse) { lapse.t += dt; shift = lapse.from + lapse.by * ease(clamp(lapse.t / lapse.d, 0, 1)); if (lapse.t >= lapse.d) lapse = null; }
-      if (!shift) return st; if (!skyState || Object.getPrototypeOf(skyState) !== st) skyState = Object.create(st, { time: { get: () => st.time + shift } }); return skyState;
+      const p = st.dayPhase;
+      if (!lapse) return p;
+      if (!shotNow.goal && !shotNow.w) { lapse = null; return p; }
+      lapse.t += dt;
+      if (shotNow.goal) return lerp(lapse.from, .835, ease(Math.min(1, lapse.t / lapse.d)));
+      return lerp(p < .335 ? p + 1 : p, .835, ease(shotNow.w)) % 1;
     }
     function finale() {
-      const p = (S().time + shift) / DAY % 1, by = p > .77 && p < .87 ? 0 : (1.8 - p) % 1 * DAY, dark = by ? 3.2 : 1.5, o = { tin: 2.2, tout: 2.4, hold: dark + 5.4 }; lapse = { t: 0, from: shift, by, d: dark };
+      const p = S().dayPhase, dark = p > .77 && p < .9 ? 1.5 : 3.2, o = { tin: 2.2, tout: 2.4, hold: dark + 5.4 };
+      lapse = { t: 0, from: p, d: dark };
       if (tall()) stage([20, 9, 25], [33.5, 6.5, -11], 52, o); else stage([19, 6.5, 17], [32.5, 5.8, -11], 40, o);
       cue(dark, () => { world.relight(false); sfx('relight'); }); cue(dark + 7, () => UI()?.finale());
     }
@@ -269,7 +286,7 @@
     function rebuild() {
       if (scene) { scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && o.material.map) o.material.map.dispose(); if (o.shadow && o.shadow.map) o.shadow.map.dispose(); }); } // starting over: hand the old harbour back to the graphics card
       for (const k in birds) M.release(birds[k].g);
-      scene = new THREE.Scene(); goods = {}; flights = []; stations = {}; pads = {}; birds = {}; spots = {}; pan = null; run = runT = 0; playingNow = false; walkers = []; shift = 0; lapse = skyState = null; cues = [];
+      scene = new THREE.Scene(); goods = {}; flights = []; stations = {}; pads = {}; birds = {}; spots = {}; pan = null; run = runT = 0; playingNow = false; walkers = []; lapse = null; cues = [];
       world = SS.createWorld({ scene, renderer, quality: slow === 3 ? 'low' : settings.quality }); fx = SS.createFx(scene);
       arrow = M.arrow(); arrow.visible = false; scene.add(arrow); bottle = M.bottle(); bottle.visible = false; scene.add(bottle);
       const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 4, 32, 32, 31); g.addColorStop(0, 'rgba(40,20,20,.5)'); g.addColorStop(1, 'rgba(40,20,20,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
@@ -298,7 +315,7 @@
       for (const k in goods) { const g = goods[k]; g.instanceMatrix.updateRange.count = g.count * 16; g.instanceMatrix.needsUpdate = true; g.visible = g.count > 0; }
       if (playing && p.speed > .35 && (stepT -= dt * p.speed) < 0) { stepT = .27; sfx('step', { vol: .3 }); fx.burst('puff', p.x - Math.sin(p.heading) * .3, .03, p.z - Math.cos(p.heading) * .3, { n: 2, s: .3 }); }
       const b = st.bottle; bottle.visible = !!b; if (b) { bottle.position.set(b.x, .15 + Math.sin(t * 2.4) * .08, b.z); bottle.rotation.y = t * .7; if ((bottle.userData.ping = (bottle.userData.ping || 0) - dt) < 0) { bottle.userData.ping = 1.3; fx.ring(b.x, b.z, SS.palette.mint); } }
-      moveCamera(dt); pointAtGoal(); fx.update(dt); for (const c of cues) if ((c[0] -= dt) <= 0) c[1](); if (cues.length) cues = cues.filter(c => c[0] > 0); world.update(dt, t, skyOf(st, dt), focus); renderer.render(scene, camera);
+      moveCamera(dt); pointAtGoal(); fx.update(dt); for (const c of cues) if ((c[0] -= dt) <= 0) c[1](); if (cues.length) cues = cues.filter(c => c[0] > 0); world.update(dt, t, st, focus, skyOf(st, dt)); renderer.render(scene, camera);
     }
     addEventListener('resize', resize); canvas.addEventListener('wheel', e => { e.preventDefault(); zoom = clamp(zoom * (1 + Math.sign(e.deltaY) * .07), .72, 1.45); }, { passive: false });
     rebuild(); resize(); titleShot(true);

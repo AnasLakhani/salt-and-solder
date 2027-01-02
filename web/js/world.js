@@ -74,20 +74,54 @@
         else { float s = q <= 0. ? 0. : popi(q); p = v + (p-v)*s; } }
     }`;
   const arrive = (s, uT) => { s.uniforms.uT = uT; s.uniforms.uTime = time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + ARRIVE).replace('#include <begin_vertex>', '#include <begin_vertex>\nplace(transformed);'); };
-  // Painted planks: long wavy grain, nail heads, worn edges. Falls back to plain painted wood for props.
+  // Draw one sheet of timber for all the decks. Long fibres bend around little oval knots.
+  // A separate seed keeps the rest of the harbour unchanged. Mipmaps soften distant grain.
+  let timber;
+  function makeTimber() {
+    const cv = document.createElement('canvas'), c = cv.getContext('2d'), rand = SS.rng(741);
+    cv.width = 1024; cv.height = 256; c.fillStyle = '#808080'; c.fillRect(0, 0, cv.width, cv.height);
+    const knots = [[115, 115], [263, 58], [370, 187], [545, 100], [712, 202], [825, 55], [940, 145]];
+    c.lineCap = 'round';
+    for (let i = 0; i < 840; i++) {
+      const start = rand() * 1190 - 180, end = start + 16 + rand() * 180, y = rand() * 270 - 7;
+      c.strokeStyle = rand() < .6 ? '#131313' : '#ffffff'; c.globalAlpha = .09 + rand() * .32;
+      c.lineWidth = i % 3 ? .6 + rand() * 1.5 : 2 + rand() * 3; c.beginPath();
+      for (let x = start; x < end; x += 6) {
+        let v = y + 2 * Math.sin(x * .032 + y * .043) + 3 * Math.sin(x * .014 - y * .09);
+        for (const [kx, ky] of knots) {
+          const dx = (x - kx) / 46, dy = (v - ky) / 16;
+          if (dx * dx + dy * dy < 1) v += Math.sign(dy) * 9 * (1 - dx * dx - dy * dy);
+        }
+        c.lineTo(x, v);
+      }
+      c.stroke();
+    }
+    for (const [x, y] of knots) {
+      const tilt = rand() * .18 - .09;
+      for (let i = 3; i > 0; i--) {
+        c.globalAlpha = .36; c.fillStyle = i === 2 ? '#ededed' : '#303030';
+        c.beginPath(); c.ellipse(x, y, i * 5, i * 2.2, tilt, 0, 2 * PI); c.fill();
+      }
+    }
+    return new THREE.CanvasTexture(cv);
+  }
+
+  // Each plank samples its own patch of the timber. Props keep their painted finish.
   const pierMat = uT => {
     const m = K.mat.clone(); m.customProgramCacheKey = () => 'sns-pier';
     m.onBeforeCompile = s => {
       K.mat.onBeforeCompile(s); arrive(s, uT);
+      s.uniforms.uTimber = { value: timber || (timber = makeTimber()) };
       s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec4 vPl; varying float vSd;\nvoid main() {\nvPl = aPl; vSd = fract(sin(dot(aAn.xy, vec2(12.9898,78.233)))*4375.85);');
-      s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec4 vPl; varying float vSd;\nvoid main() {').replace('#include <color_fragment>', `#include <color_fragment>
+      s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec4 vPl; varying float vSd; uniform sampler2D uTimber;\nvoid main() {').replace('#include <color_fragment>', `#include <color_fragment>
         if (vPl.z > .5) {
-          float wv = n3(vec3(vPl.x*.42, vPl.y*1.6, vSd*31.)), g1 = n3(vec3(vPl.x*.7 + vSd*17., vPl.y*13. + wv*5., vSd*7.)), g2 = n3(vec3(vPl.x*1.7, vPl.y*31. + wv*9., vSd*13.));
+          vec2 woodUV = vec2(vPl.x * .088 + .31 * vSd, vPl.y * .34 + .15 + .7 * fract(vSd * 37.));
+          float grain = texture2D(uTimber, woodUV).r - .5;
           float e = min(vPl.w*.5 - abs(vPl.y), min(vPl.x, vPl.z - vPl.x));
-          diffuseColor.rgb *= vec3(1.) - vec3(.14,.17,.2)*smoothstep(.5,.92,g1) - vec3(.05)*g2;
-          diffuseColor.rgb *= 1. + .13*smoothstep(.085,.0,e);
+          diffuseColor.rgb *= vec3(.96) + vec3(.85,1.,1.15) * grain;
+          diffuseColor.rgb *= 1. + .13 * (1. - smoothstep(.0,.085,e));
           vec2 nl = vec2(min(vPl.x, vPl.z - vPl.x) - .17, abs(vPl.y) - vPl.w*.25);
-          diffuseColor.rgb *= 1. - .46*smoothstep(.046,.028,length(nl));
+          diffuseColor.rgb *= .54 + .46 * smoothstep(.028,.046,length(nl));
         }`);
     }; return m;
   };
@@ -111,7 +145,7 @@
   };
 
   // ---------------------------------------------------------------- the day. Sky colours are what you see on screen; light colours are paint.
-  const CYCLE = 420, KEYS = [
+  const KEYS = [
     // when  sky top    sky mid    horizon    key light  power fill sky   fill floor power night
     [0.000, '#4b9fcb', '#a4d3d6', '#ffd8a0', '#ffbf78', 2.05, '#bfe0f0', '#c8905c', .60, 0],
     [0.090, '#449fd0', '#9ad5df', '#fbe5bf', '#ffd59a', 2.05, '#c4e6f4', '#c8986a', .62, 0],
@@ -545,10 +579,10 @@
     const setQuality = q => { low = q === 'low'; const n = low ? 1024 : 2048; if (sun.shadow.mapSize.x !== n) { sun.shadow.mapSize.set(n, n); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } waves.forEach((w, i) => { w.m.castShadow = !low && i < 3; }); cloudM.count = low ? 4 : clouds.length; gulls.castShadow = !low; gulls.count = low ? 4 : gullN; };
     const api = {
       sun, hemi, root, night: 0, openZone, relight, setQuality, get lit() { return lit; },
-      update(dt, t, state, focus) {
+      update(dt, t, state, focus, phase = state?.dayPhase ?? 0) {
         dt = Math.min(dt || 0, .1); T = time.value += dt; const st = state || {}, z = st.zones || {}, fx = focus ? focus.x : 0, fz = focus ? focus.z : 0;
         if (z.B && !open.B) openZone('B', first); if (z.C && !open.C) openZone('C', first); if (st.lit && !lit) relight(first); first = false; // safety net if nobody called us
-        setDay((((st.time ?? t ?? 0) / CYCLE) % 1 + 1) % 1); placeSun(fx, fz);
+        setDay(phase); placeSun(fx, fz);
         // planks, props, garlands, bulbs
         for (const k in grpT) if (k !== 'A' && grpOn(k)) { if (zoneT[k].value < 8) { zoneT[k].value += dt; if (k !== 'F') setPosts(); } if (grpT[k] < 8) grpT[k] += dt; } if (bulbsBusy) setBulbs();
         if (dustT < 1.75) { const a = dustT; dustT += dt; if (SS._fx && dustT > .5 && Math.floor(a * 7) !== Math.floor(dustT * 7)) SS._fx.burst('puff', dustX + (dustT - .5) / 1.2 * 16, .05, -5 + rng() * 13, { n: 6, s: .6 }); }

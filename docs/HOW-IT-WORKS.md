@@ -19,7 +19,7 @@ Each file in `web/js/` adds something to one global object, `SS`. `index.html` l
 | `input.js` | Keys, mouse and the touch stick, turned into one direction |
 | `sim.js` | The rules of the game, with no drawing in it at all |
 | `ui.js` | Title, counters, ledger, wardrobe, letters and cards |
-| `save.js` | Saving on the device |
+| `save.js` | Local saves and checks for optional iOS backups |
 | `view.js` | Draws the state of the game: camera, birds, goods and all the movement |
 | `main.js` | Starts everything and runs the loop |
 
@@ -51,17 +51,30 @@ All of them are in `data.js`, or at the top of `sim.js`.
 * **Patience.** A customer who has waited a while calls out, then again later. If the shelf stays empty they give up on that item, and a till queue that never moves sends them home.
 * **The score.** Everybody who leaves has their say, and the score out of 100 follows the last fifteen or so. Glad customers tip a fifth and count double for the star. Below 50, fewer come.
 * **Outfits.** Nine of them. All but the first have a perk, and an outfit Pim owns keeps its perk whichever one is on. Pim's pack and boots change with their upgrades.
-* **Shifts.** A crew member works for five minutes, goes home, and comes back when paid. The "Longer shifts" upgrade adds time.
-* **Day and night.** One day in the harbour lasts seven minutes.
+* **Salvage.** Opening the Boardwalk or Lantern End adds a nearby pickup with six parcels, including for older shops. The east dock remains a separate upgrade. The crew can collect from any stocked dock.
+* **Shifts.** A five-minute shift comes with each hire. Cashiers cost 90 coins to hire and 20 to return or extend. Hands cost 310 and 60. The “Longer shifts” upgrade adds time. Old deposits above the new prices return their excess to the shop.
+* **Day and night.** The device’s local clock sets the sky, lighting and quieter night traffic. Dawn runs from 5 to 6 am and dusk from 6 to 7 pm. No location is needed. The lighthouse briefly borrows the night for its ending. Elapsed play time still controls shifts, ferry arrivals and work. Tests without a clock run accelerated seven-minute days.
 * **While you are away.** The crew earns a little, for two hours at most.
 
 ## Drawing
 
-Three.js does the 3D. Every model is built from simple shapes, painted with vertex colours and merged, so there are no textures to load apart from the few signs drawn into a canvas. Goods on shelves are instanced. The pictures of Pim in the wardrobe come from the same renderer: they are drawn into a corner of the screen just before the harbour is painted over it, and copied from there. If a phone cannot keep up, the picture is drawn at a slightly lower resolution until it can. The **Low** picture setting draws fewer pixels and coarser shadows from the start.
+Three.js does the 3D. Models use simple shapes, vertex colours and merged geometry. A seeded canvas draws wood grain and knots across the decks. Shelf signs pair product names with icons and fade when they would hide Pim. All textures work offline. Goods on shelves are instanced. The renderer draws wardrobe portraits into a corner and copies them before painting the harbour. If a phone cannot keep up, the picture is drawn at a slightly lower resolution until it can. The **Low** picture setting draws fewer pixels and coarser shadows from the start.
 
 ## Saving
 
 `save.js` keeps the shop in the browser's local storage. Inside the apps there is a second copy, because a phone may clear what a web page has stored. The app offers the page an object called `SSApp` with `load()` and `save(text)`. Android puts the text in shared preferences and iOS in user defaults. The newer of the two copies wins.
+
+On iOS **Pause → Shop backups** uses the app’s native backup bridge. The Files picker exports a dated JSON file with a checksum and accepts a copy for validation. Automatic backup is off by default. If enabled, `CloudBackup.swift` stages a small shop snapshot in the player’s iCloud key-value store about once a minute and on backgrounding. The date refers to the snapshot. Apple handles delivery asynchronously. A changed account or an unexpected backup stops further writes.
+
+Restoring is always a player choice. The game checks the file in a separate simulation, shows the date and coins, and keeps the previous shop on the device for Undo. Restore and Start over stop automatic backups on that device and preserve the iCloud copy. Start over clears Undo as well.
+
+To check iCloud logic locally on a Mac without an account, run the following from the project root.
+
+```sh
+mkdir -p dev
+swiftc ios/SaltAndSolder/CloudBackup.swift tools/icloud-check.swift -o dev/icloud-check
+dev/icloud-check
+```
 
 ## The apps
 

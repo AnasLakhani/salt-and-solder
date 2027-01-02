@@ -10,6 +10,7 @@
 		456B5C1627A961F7227C4C57 /* PlayTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CCC509139C3112A7F8C2D99 /* PlayTest.swift */; };
 		58BD077C5C8A43C22FD8747C /* GameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DE1D412A8907F53895E19F1 /* GameView.swift */; };
 		649AA2667228CCADCC1C3920 /* web in Resources */ = {isa = PBXBuildFile; fileRef = 43B551ED549C2DDCBCDFAB7B /* web */; };
+		757D8E78C253F1FCD1F78CA7 /* CloudBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8A53E2A84C81C49C426A669 /* CloudBackup.swift */; };
 		8DC8E5F1D6D3BAB505986241 /* SaltAndSolderApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7E2E62FAA2E1956C5330E91 /* SaltAndSolderApp.swift */; };
 		C88BD8A8574DB21DA733D044 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E5AF00155052050E05073E19 /* PrivacyInfo.xcprivacy */; };
 		FB49E7E13EACC8C9CBEA9498 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2A80F9A0E3F6F9D659C67A5F /* Assets.xcassets */; };
@@ -29,8 +30,10 @@
 		2A80F9A0E3F6F9D659C67A5F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		2CCC509139C3112A7F8C2D99 /* PlayTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayTest.swift; sourceTree = "<group>"; };
 		43B551ED549C2DDCBCDFAB7B /* web */ = {isa = PBXFileReference; lastKnownFileType = folder; name = web; path = ../web; sourceTree = SOURCE_ROOT; };
+		6DC1BBD54621BA90C78D9E9C /* SaltAndSolder.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SaltAndSolder.entitlements; sourceTree = "<group>"; };
 		7DE1D412A8907F53895E19F1 /* GameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameView.swift; sourceTree = "<group>"; };
 		90FCE02A4C63CEE629C73FBC /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		A8A53E2A84C81C49C426A669 /* CloudBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudBackup.swift; sourceTree = "<group>"; };
 		DC13A89EE43C9CD82A849363 /* SaltAndSolder.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SaltAndSolder.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E5AF00155052050E05073E19 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		E7E2E62FAA2E1956C5330E91 /* SaltAndSolderApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaltAndSolderApp.swift; sourceTree = "<group>"; };
@@ -42,9 +45,11 @@
 			isa = PBXGroup;
 			children = (
 				2A80F9A0E3F6F9D659C67A5F /* Assets.xcassets */,
+				A8A53E2A84C81C49C426A669 /* CloudBackup.swift */,
 				7DE1D412A8907F53895E19F1 /* GameView.swift */,
 				90FCE02A4C63CEE629C73FBC /* Info.plist */,
 				E5AF00155052050E05073E19 /* PrivacyInfo.xcprivacy */,
+				6DC1BBD54621BA90C78D9E9C /* SaltAndSolder.entitlements */,
 				E7E2E62FAA2E1956C5330E91 /* SaltAndSolderApp.swift */,
 			);
 			path = SaltAndSolder;
@@ -191,6 +196,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				757D8E78C253F1FCD1F78CA7 /* CloudBackup.swift in Sources */,
 				58BD077C5C8A43C22FD8747C /* GameView.swift in Sources */,
 				8DC8E5F1D6D3BAB505986241 /* SaltAndSolderApp.swift in Sources */,
 			);
@@ -277,7 +283,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = io.github.anaslakhani.saltandsolder.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.salt.solder.uitests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = SaltAndSolder;
@@ -296,7 +302,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = io.github.anaslakhani.saltandsolder.uitests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.salt.solder.uitests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = SaltAndSolder;
@@ -307,6 +313,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = SaltAndSolder/SaltAndSolder.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = "";
@@ -315,7 +322,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = io.github.anaslakhani.saltandsolder;
+				PRODUCT_BUNDLE_IDENTIFIER = com.salt.solder;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -326,6 +333,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = SaltAndSolder/SaltAndSolder.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = "";
@@ -334,7 +342,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = io.github.anaslakhani.saltandsolder;
+				PRODUCT_BUNDLE_IDENTIFIER = com.salt.solder;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
 				TARGETED_DEVICE_FAMILY = "1,2";

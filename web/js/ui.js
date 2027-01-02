@@ -374,6 +374,101 @@
     const SMALL = '<p class="small"><a href="support.html">Help</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></p>';
     const AGAIN = '<div class="again"><button class="quiet" type="button" data-act="ask">Start over</button><div class="sure" hidden><p>Lose this shop and begin again?</p><button class="btn btn-small" type="button" data-act="keep">Keep it</button><button class="btn btn-small btn-ink" type="button" data-act="wipe">Start over</button></div></div>';
 
+    // Swap the contents of the same paused dialog. Files can be cancelled without
+    // resuming play, and Return or Escape always takes the safe way out.
+    function shopBackups(settingsCard) {
+      const backup = SS.save.backup;
+      const n = make(`<div class="board card backups" role="dialog" aria-modal="true" aria-label="Shop backups">
+        <h2>Shop backups</h2>
+        <section class="cloud-copy">
+          <div><h3>Automatic iCloud backup</h3><button type="button" role="switch" aria-label="Automatic iCloud backup" aria-checked="false" data-do="auto" disabled>Off</button></div>
+          <p class="cloud-info">Checking iCloud…</p>
+          <button class="btn btn-small" type="button" data-do="cloud" hidden>Restore from iCloud</button>
+        </section>
+        <section><h3>Backup files</h3><p>Keep a copy in Files or iCloud Drive.</p>
+          <div class="backup-actions"><button class="btn btn-small btn-ink" type="button" data-do="export">Back up</button><button class="btn btn-small" type="button" data-do="open">Restore</button></div>
+        </section>
+        <button class="quiet" type="button" data-do="previous" hidden>Undo last restore</button>
+        <p class="backup-note" role="status"></p>
+        <button class="btn btn-red" type="button" data-do="back">Back</button>
+      </div>`);
+      const swap = (node, button) => {
+        open.node = node; open.scrim.replaceChildren(node); open.scrim.scrollTop = 0;
+        focus(q(button, node));
+      };
+      const note = q('.backup-note', n), toggle = q('[data-do=auto]', n), cloud = q('[data-do=cloud]', n);
+      const when = at => new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+      let status, busy = false;
+      const refresh = async () => {
+        q('[data-do=previous]', n).hidden = !backup.canUndo;
+        try { status = await backup.cloud(); }
+        catch { status = { available: false, enabled: false }; }
+        toggle.disabled = !status.available && !status.enabled;
+        toggle.setAttribute('aria-checked', String(status.enabled));
+        text(toggle, status.enabled ? 'On' : 'Off');
+        const found = status.available && status.at;
+        cloud.hidden = !status.available;
+        text(cloud, found ? 'Restore from iCloud' : 'Check iCloud again');
+        const detail = status.message || (!status.available ? 'iCloud is unavailable on this device.' :
+          !found ? 'No backup visible yet. If you played elsewhere, allow time for iCloud to sync.' :
+          status.enabled ? 'iCloud updates as you play. Syncing can take a while.' : 'Turn on to back up this shop as you play.');
+        text(q('.cloud-info', n), detail + (found ? ' Latest copy from ' + when(status.at) + '.' : ''));
+      };
+      const perform = async action => {
+        if (busy) return;
+        busy = true; text(note, '');
+        const buttons = [...n.querySelectorAll('button:enabled')];
+        for (const b of buttons) b.disabled = true;
+        try { if (action) await action(); }
+        catch (error) { text(note, error.message || String(error)); }
+        finally {
+          if (open?.node === n) await refresh();
+          for (const b of buttons) if (b !== toggle) b.disabled = false;
+          if (status) toggle.disabled = !status.available && !status.enabled;
+          busy = false;
+        }
+      };
+      const confirm = (title, info, label, action) => {
+        const ask = make(`<div class="board card backup-ask" role="alertdialog" aria-modal="true" aria-labelledby="backup-heading" aria-describedby="backup-question">
+          <h2 id="backup-heading"></h2><p id="backup-question"></p>
+          <div class="backup-actions"><button type="button" class="btn btn-small btn-red">Cancel</button><button type="button" class="btn btn-small btn-ink"></button></div></div>`);
+        text(q('h2', ask), title); text(q('p', ask), info); text(q('.btn-ink', ask), label);
+        q('.btn-red', ask).onclick = () => swap(n, '.btn-red');
+        q('.btn-ink', ask).onclick = () => { swap(n, '.btn-red'); perform(action); };
+        swap(ask, '.btn-red');
+      };
+      n.onclick = e => {
+        const what = e.target.closest('button')?.dataset.do;
+        if (busy || !what) return;
+        sfx('tap');
+        if (what === 'back') return swap(settingsCard, '.backup-link');
+        if (what === 'cloud' && !status?.at) return perform(); // read the latest local iCloud view without writing
+        if (what === 'auto') {
+          if (status.enabled) return perform(() => backup.setAuto(false));
+          const expected = status.at;
+          const turnOn = () => backup.setAuto(true, expected);
+          if (!expected) return confirm('Back up this shop?',
+            'Turning on automatic backup could replace a shop still syncing from another device. If you played elsewhere, cancel and check iCloud again first.', 'Turn on', turnOn);
+          return confirm('Replace iCloud backup?', 'This shop will replace the copy from ' +
+            when(expected) + '. To keep that copy, restore it first.', 'Replace', turnOn);
+        }
+        if (what === 'export') return perform(async () => {
+          if (await backup.export()) text(note, 'Backup saved to Files.');
+        });
+        perform(async () => {
+          const file = await backup.open(what === 'cloud' ? 'cloud' : what === 'previous');
+          if (!file) return;
+          const info = 'The shop from ' + when(file.at) + ' has ' + coins(file.sim.money) +
+            '. It will replace this shop. You can undo this restore.' + (status?.enabled ? ' Automatic backup will turn off.' : '');
+          confirm('Restore this shop?', info, 'Restore', async () => {
+            await backup.restore(file); hook('restore', file); wiped();
+            text(note, 'Shop restored. Choose Back, then Resume to play.');
+          });
+        });
+      };
+      swap(n, '.btn-red'); refresh();
+    }
+
     // ---------- pause and settings ----------
     const pausePanel = () => {
       if (open || !ui.started) return; sfx('open'); const pc = v => Math.round((v ?? 0) * 100);
@@ -381,6 +476,10 @@
       const n = make(`<div class="board card settings" role="dialog" aria-modal="true" aria-label="Paused"><div class="halt"><h2>Paused</h2><button class="btn btn-red btn-big" type="button" data-act="shut">${icon('play')}Resume</button><p class="hint-keys">Press <kbd>P</kbd> or <kbd>Esc</kbd> to pause and to resume</p></div>
         <div class="set">${slide('music', 'Music', 'music')}${slide('sfx', 'Sounds', 'sound')}<div class="row">${icon('beacon')}<span>Picture</span><div class="pick" role="group" aria-label="Picture quality"><button type="button" data-q="high">High</button><button type="button" data-q="low">Low</button></div></div></div>
         ${settings.kept === false ? '<p class="kept">This browser will not let the game save. Keep this page open.</p>' : ''}<div class="feet">${AGAIN}${SMALL}</div></div>`);
+      if (SS.save.backup) {
+        const b = make(`<button type="button" class="backup-link">${icon('ledger')}Shop backups ${ARROW}</button>`);
+        q('.set', n).append(b); b.onclick = () => shopBackups(n);
+      }
       const mark = () => n.querySelectorAll('[data-q]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.q === (settings.quality || 'high')))); mark();
       n.addEventListener('input', e => { const k = e.target.dataset.set; if (!k) return; const v = +e.target.value; e.target.style.setProperty('--v', v + '%'); e.target.closest('.row').querySelector('output').textContent = v; settings[k] = v / 100; hook('settings', { [k]: v / 100 }); });
       n.addEventListener('change', e => { if (e.target.dataset.set === 'sfx') sfx('tap'); });

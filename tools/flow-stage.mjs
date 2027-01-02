@@ -5,6 +5,7 @@ export default async ({ evaluate, shot, wait, log }) => {
   const st = process.env.STAGE || 'c', out = process.env.OUT || 'dev/stage', tag = process.env.TAG || st; fs.mkdirSync(out, { recursive: true });
   const save = stageSave(st, process.env);
   if (!process.env.SEEDED) await evaluate(`SS.game && (SS.save.write = () => {}); localStorage.setItem('salt-and-solder.save', ${JSON.stringify(JSON.stringify(save))}); location.reload()`); await wait(process.env.SEEDED ? 0 : +(process.env.LOAD || 2500));
+  if (process.env.TIME) await evaluate(`SS.localDay = () => ${save.sim.time / 420 % 1}; 1`);
   if (!process.env.SEEDED) await shot(`${out}/${tag}-title.png`); await evaluate(fs.readFileSync('tools/pilot.js', 'utf8')); await evaluate(`document.querySelector('#play').click()`); await wait(300);
   if (process.env.AT) { const [x, z] = process.env.AT.split(',').map(Number); await evaluate(`Object.assign(SS.game.sim.state.player, {x:${x}, z:${z}}); pilot.to = null`); }
   await wait(2400); if (process.env.AUTO) await evaluate('pilot.auto = true'); if (process.env.DO) log(JSON.stringify(await evaluate(process.env.DO)));

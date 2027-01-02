@@ -2,7 +2,7 @@
 # so you only need xcodegen (https://github.com/yonaskolb/XcodeGen) when you change something here.
 name: SaltAndSolder
 options:
-  bundleIdPrefix: io.github.anaslakhani
+  bundleIdPrefix: com.salt
   deploymentTarget:
     iOS: "16.0"
   createIntermediateGroups: true
@@ -22,12 +22,16 @@ targets:
         buildPhase: resources
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.anaslakhani.saltandsolder
+        PRODUCT_BUNDLE_IDENTIFIER: com.salt.solder
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: false
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: ""
+    entitlements:
+      path: SaltAndSolder/SaltAndSolder.entitlements
+      properties:
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)
     info:
       path: SaltAndSolder/Info.plist
       properties:
@@ -49,7 +53,7 @@ targets:
       - target: SaltAndSolder
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.anaslakhani.saltandsolder.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: com.salt.solder.uitests
         GENERATE_INFOPLIST_FILE: true
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic

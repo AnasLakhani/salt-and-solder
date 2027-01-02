@@ -16,12 +16,12 @@ It runs on phones, tablets and computers. There are no ads, no accounts and noth
 
 Drag anywhere to walk, or use the arrow keys or WASD. Stand close to something and Pim gets to work.
 
-1. Gather salvage from the tide dock.
+1. Gather salvage from the nearest dock. Each new deck comes with a pickup.
 2. Drop it at a bench and wait for it to be mended.
-3. Carry the finished goods to their shelf.
+3. Match the finished goods to the name and picture above their shelf.
 4. Stand behind the till to serve.
 
-Customers want one, two or three things at a time. The face over their head says how they feel: glad ones tip, and cross ones go home and tell their friends. Nights are quiet, so use them to catch up.
+Customers want one, two or three things at a time. The face over their head shows how they feel. Glad ones tip, and cross ones go home and tell their friends. Day and night follow your device’s clock. Nights are quiet, so use them to catch up.
 
 Spend the coins on benches, decks, upgrades, a crew and new outfits for Pim. The crew works five-minute shifts. Press **Pause** (or P) whenever you need a break.
 
@@ -38,6 +38,8 @@ Then open <http://localhost:8000>.
 ## The apps
 
 The Android and iOS apps carry the same files inside and work without an internet connection.
+
+The game saves automatically on the device. On iPhone and iPad, open **Pause → Shop backups** to turn on optional iCloud backups or keep a separate copy in Files. To move to another device, restore a copy there and check the date and coins before confirming. You can undo the last restore.
 
 **Android** needs JDK 17 and the Android SDK. With a phone connected by USB:
 
